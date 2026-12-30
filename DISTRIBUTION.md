@@ -19,6 +19,6 @@ Podéis publicar la ficha y alojar gratis el ZIP oficial sin modificar. Indicad 
 
 The One reúne los atajos configurables de mods de GTA VI en una aplicación portátil para Windows. Permite buscar acciones, editar teclado, ratón y mando y guardar una copia de seguridad. Admite campos sencillos de INI, CFG, TOML y JSON. No modifica controles fijos en el código.
 
-## In-game edition · 1.0.0-alpha.2
+## In-game edition · 1.0.0-rc.1
 
-The One by **Rafa-Arkano** adds per-plugin input remapping inside GTA VI using a modified build of **ViceHook 0.36.0 by Ethan Aldrich**. It supports selected DLL and ASI input paths. Automatic discovery of exposed controls and in-game reassignment by action. Offline single-player only. This is an unsigned experimental replacement for ViceHook.dll with no live gameplay validation yet. Identify it as an alpha, retain LICENSE and NOTICE.md, and link to the original project for compatibility updates. The third-party components retain their existing licenses.
+The One by **Rafa-Arkano** adds per-plugin input remapping inside GTA VI using a modified build of **ViceHook 0.36.0 by Ethan Aldrich**. It supports selected DLL and ASI input paths. Automatic discovery of exposed controls and in-game reassignment by action. Offline single-player only. This is an unsigned experimental replacement for ViceHook.dll. It can discover embedded prompts and edit supported configuration fields. Some controls remain unknown or read-only. Identify it as a release candidate, retain LICENSE and NOTICE.md, and link to the original project for compatibility updates. The third-party components retain their existing licenses.

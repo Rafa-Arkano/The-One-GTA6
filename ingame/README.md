@@ -1,8 +1,8 @@
-# The One 1.0.0-alpha.2 · in-game edition
+# The One 1.0.0-rc.1 · in-game edition
 
 **Rafa-Arkano** · One to rule them all.
 
-Experimental fork of [ViceHook 0.36.0](https://github.com/0x000NULL/vicehook/tree/fff999e942b24118bc78e134df35dad3e30047b2) by Ethan Aldrich. Windows x64, single-player offline only. This package replaces ViceHook.dll with a modified build. It is unsigned and has not been validated in a running GTA VI session. Keep a separate backup of your mods and saves. Do not mix loader versions.
+Experimental fork of [ViceHook 0.36.0](https://github.com/0x000NULL/vicehook/tree/fff999e942b24118bc78e134df35dad3e30047b2) by Ethan Aldrich. Windows x64, single-player offline only. This package replaces ViceHook.dll with a modified build. It is unsigned. Restore a previous experimental installation using its own installer before upgrading. Keep a separate backup of your mods and saves. Do not mix loader versions.
 
 ## Install / Instalar
 
@@ -26,35 +26,52 @@ If loading fails, close the game and restore before trying again. Manual recover
 | Select plugin / Elegir mod | Up / Down | D-pad Up / Down |
 | Select action / Elegir acción | Left / Right | D-pad Left / Right |
 | Assign / Asignar | Enter | A |
+| Edit file / Editar archivo | F3 | X |
 | Delete rule / Borrar regla | Delete | Y |
 | Cancel capture / Cancelar captura | Escape | View + D-pad Up closes menu |
 
-Choose a plugin and an action. Press Enter or A, then **only the new key or button**. The current binding updates immediately. To reset that mapping, use Delete or Y. Reopen the menu to rescan. The game keeps running and may receive some inputs. Rules are stored beside the DLL in TheOne.ini.
+The footer follows the last input device and the current step. Up/down changes the mod and left/right moves through the actions. Press Enter or A, then **only the new key or button**. The current binding updates immediately. To reset that mapping, use Delete or Y. Reopen the menu to rescan. The game keeps running and may receive some inputs. Rules are stored beside the DLL in TheOne.ini.
 
-Elige un mod y una acción. Pulsa Enter o A y después **solo la nueva tecla o botón**. El control actual se actualiza al instante. Supr o Y restaura la asignación. Al volver a abrir el menú se actualiza el catálogo. La partida sigue en marcha y puede recibir algunos botones. Usa el menú en un lugar seguro.
+La ayuda inferior cambia según el dispositivo y el paso actual. Usa ↑ ↓ para cambiar de mod y ← → para recorrer sus acciones. La franja blanca marca la acción seleccionada. Pulsa Enter o A y después **solo la nueva tecla o botón**. Si el menú pide guardar un archivo, revisa el nuevo valor antes de confirmar. Los cambios directos se aplican al instante. Supr o Y restaura la asignación. Al volver a abrir el menú se actualiza el catálogo. La partida sigue en marcha y puede recibir algunos botones. Usa el menú en un lugar seguro.
+
+## Editing from the overlay / Edición desde el menú
+
+**Enter / A** remaps the selected input for that module. For a registered combination, select a component first. A rule applies to every action using that input in the same module. Use Delete / Y to remove a rule. F2 is available for manual capture.
+
+**F3 / X** changes the underlying field when the row has an editable source. The editor also offers this mode when a simple runtime remap is unavailable. Press and release a key or chord, or choose from a list with left and right. Confirm with Enter / A. Esc cancels. A file change may need a restart. Some mods rewrite their files on exit and some launchers enforce their own defaults. The gamepad toggle does not add controller support to a keyboard-only build.
+
+**Enter / A** cambia la entrada del módulo. En una combinación declarada, selecciona primero la parte que quieres cambiar. Todas las acciones que compartan esa entrada dentro del módulo se verán afectadas.
+
+**F3 / X** edita el valor en el archivo si existe un campo compatible. Pulsa y suelta la combinación, o elige una opción con izquierda y derecha. Confirma con Enter / A. Esc cancela. Si el perfil desactiva el mando, revisa su opción de activación. Puede hacer falta reiniciar. El mod o su lanzador podrían restaurar sus valores al cerrar o arrancar.
+
+Each confirmed file change creates a sibling .TheOne-*.bak copy. To undo, close the game and restore the desired backup over the original file. Uninstalling the DLL does not undo separate file edits. Never share backups of personal configs. Review numeric codes against the mod documentation before saving.
+
+Cada edición de archivo confirmada crea una copia .TheOne-*.bak al lado del original. Para deshacerla, cierra el juego y recupera la copia deseada sobre el archivo original. Desinstalar la DLL conserva los cambios de configuración.
 
 ## How discovery works / Cómo se detectan las acciones
 
 - **Activo** means a module has registered or queried a supported input path. **Detectado** means a file or configuration was found. A detected file alone is not evidence that the game loaded it.
 - **Declarado** shows an input claim made through ViceHook. **Config** shows a candidate from a simple INI, CFG, TOML or JSON field. **Lua** shows a literal vh.hotkey declaration. **Perfil** reads a supported Homestead setting. **Guia** indicates a documented default. A config, guide or script can differ from runtime behavior.
 - **Consulta sin nombre** is a key queried by the module. Its purpose is unknown. Applications polling more than 48 distinct keys do not get this fallback list. A compiled event handler can receive every key without revealing which one it uses.
-- **Sin asignar**, **Auto**, unsupported combinations, reserved controls and disabled gamepads may be read-only. F2 retains optional manual capture. Rules translate one physical input for the whole module. Multiple commands using the same input inside that module change together. Shared script hosts and equal filenames cannot always be separated.
+- **Indicio DLL/ASI** means a readable prompt in a local binary suggested an action. **Campo DLL/ASI** means an embedded settings name was found. Neither is evidence that the binding is active. The reader checks printable ASCII and simple UTF-16LE prompts in MZ files up to 64 MiB. It never executes a discovered binary. Empty or outdated prompts, runtime-generated names, direct hardware input and internal-only branches may be impossible to identify. Use a companion file for reliable labels.
+- **Indicio DLL/ASI** y **Campo DLL/ASI** identifican textos y nombres de ajustes encontrados en los archivos. Pueden corresponder a otra versión o contexto. Algunos campos de mando de OStimGTA se presentan aunque no existan aún en el INI. Solo se insertan al confirmar. No se conoce su valor por defecto si el mod no lo expone.
+- Config editing covers simple fields in INI, CFG, TOML and JSON plus literal Lua hotkeys. A combination or alternative list in a field is replaced in full. Formats differ and the editor cannot validate every mod's grammar. Some controls are still read-only. F2 retains optional manual capture. Rules translate one physical input for the whole module. Multiple commands using the same input inside that module change together. Shared script hosts and equal filenames cannot always be separated.
 - **Detectado** indica que existe un archivo. Solo los módulos **activos** con entrada compatible y control simple admiten cambios directos. Las filas de configuración o guía pueden diferir de lo que usa el juego. Una consulta sin nombre no revela la función que ejecuta la tecla. Las acciones de un mismo módulo que comparten control cambian juntas.
 - The scanner reads the mods tree to eight nested levels and skips links, common data folders and configuration files above 2 MiB. It also checks the adjacent bindings.ini and intimacy-keys.ini. No newly found DLL or script is executed by the scanner.
 - Mod authors can provide a companion file such as Example.asi.theone.ini for Example.asi with a [Keyboard] section containing OpenMap=F4 and a [Gamepad] section containing OpenMap=RB. Use actual original controls. This labels existing controls, it cannot create an input path that the module does not support.
 
-## Scope of the alpha
+## Coverage
 
 - ViceHook keyboard events, keyIsDown and getPadState. VISE and ScriptHook VI callbacks hosted by this build. Eligible keyboard and XInput reads already routed through ViceHook for registered plugins or DLL/ASI files under its mods directory.
-- Other loaders, independent input paths, raw HID, native game actions, axes, concurrent chords, cross-device translation and plugins outside these paths are not covered. A module can mix supported and unsupported input paths. Ctrl, Escape, F7 and loader shortcuts are reserved. Display and capture are in Spanish.
+- Other loaders, independent input paths, raw HID, native game actions, axes, arbitrary synthetic chords, cross-device translation and plugins outside these paths are not covered. A module can mix supported and unsupported input paths. Ctrl, Escape, F7 and loader shortcuts are reserved. Display and capture are in Spanish.
 - Game or launcher updates may replace this build. Revert before upgrading. Keep LICENSE and NOTICE.md when redistributing. This fork changes input routing and overlay behavior. Third-party rights remain with their authors.
-- Offline tests exercised two fixture modules with fixed F4 handlers, key press/release, isolation, controller routing, persistence, conflicts and deletion. The loader's 353 exported names and ordinals matched the upstream DLL. The install/restore test used a copy. Real gameplay and physical controllers still require validation.
+- Offline tests exercised two fixture modules with fixed F4 handlers, key press/release, isolation, controller routing, persistence, conflicts and deletion. The loader's 353 exported names and ordinals matched the upstream DLL. The install/restore test used a copy. In a gameplay test before the visual refresh, the overlay opened with nine groups and the tester navigated mods and actions. The refreshed layout, physical controller behavior and end-to-end rebinding still require in-game validation.
 
 ## Source and verification
 
 Use a fresh source copy at the commit above, with LF line endings. Run ingame/integrate.ps1 -Source <path> from this repository in PowerShell 7. Build the ViceHook target in Release x64 using the upstream build system. The published binary used MSVC 19.51 and the upstream source list with generated headers. Install.ps1 pins the published binary, so locally rebuilt files have a different hash.
 
-For the isolated tests run the following in a fresh writable directory in an x64 Visual Studio developer prompt, with Tests.cpp, Fixture.cpp, Catalog.h and TheOne.h from ingame. Use a new directory name for each run.
+For the isolated tests run the following in a fresh writable directory in an x64 Visual Studio developer prompt, with Tests.cpp, Fixture.cpp, Catalog.h, Hints.h, Edit.h and TheOne.h from ingame. Use a new directory name for each run.
 
 ~~~bat
 cl /std:c++17 /EHsc /MT /LD Fixture.cpp /Fe:Example.dll

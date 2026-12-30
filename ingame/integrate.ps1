@@ -27,6 +27,7 @@ $core=Replace-Once $core '    auto send = [&](int vk, bool down) {' @'
     const bool wasOpen = one::active();
     one::frame(physical, focus && !consoleOpen(), g_hookKeys[VH_KEY_CONSOLE], g_hookKeys[VH_KEY_RELOAD]);
     const bool editing = wasOpen || one::active();
+    if (!wasOpen && editing) vhLog("The One: menu open, %zu catalog groups",one::pages.size());
     if (editing) blockGameInput(VH_BLOCK_KEYBOARD | VH_BLOCK_PAD_NAV);
     auto send = [&](int vk, bool down) {
 '@
@@ -68,7 +69,7 @@ foreach($hostName in 'visehost','shvihost'){
     }
     [IO.File]::WriteAllText($file,$body)
 }
-Copy-Item -LiteralPath "$PSScriptRoot/Catalog.h" -Destination $src
+Copy-Item -LiteralPath "$PSScriptRoot/Catalog.h","$PSScriptRoot/Hints.h","$PSScriptRoot/Edit.h" -Destination $src
 $file=Join-Path $src 'keyclaims.cpp'
 $body=Get-Content -LiteralPath $file -Raw
 $body=Replace-Once $body $include ($include+[char]10+'#include "TheOne.h"')

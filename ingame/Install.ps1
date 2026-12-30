@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Mods,[switch]$Restore,[switch]$Check)
 $ErrorActionPreference='Stop'
 $original='89F57942E101234732946901A0F1A494D11836335D24A78BF91E06B7D124819A'
-$alpha='007997656EB236C3DB07F177F9EA6BD6532C11AE9CD0212E478EA7014FE4D695'
+$candidate='BDA22A4CCB2EBF5B1B51D3FF58F7F3B8F72AF981FF71A931A8A320A534B8214B'
 $dir=Get-Item -LiteralPath $Mods
 if(!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Choose the real mods directory.'}
 $live=Join-Path $dir.FullName 'ViceHook.dll'
@@ -12,11 +12,11 @@ function Confirm-OneFile($path,$expected){
     if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-FileHash -LiteralPath $path).Hash -ne $expected){throw "Unexpected file. No changes made: $path"}
 }
 if($Restore){
-    Confirm-OneFile $live $alpha
+    Confirm-OneFile $live $candidate
     Confirm-OneFile $backup $original
 }else{
     Confirm-OneFile $live $original
-    Confirm-OneFile $package $alpha
+    Confirm-OneFile $package $candidate
     if(Test-Path -LiteralPath $backup){throw "Existing backup: $backup"}
 }
 if($Check){Write-Output 'Compatible. No changes made.';return}
@@ -24,7 +24,7 @@ if(Get-Process -Name 'vodka*','GTA6*','GTAVI*','larp*','darner*' -ErrorAction Si
 if($Restore){
     $removed=Join-Path $dir.FullName ([guid]::NewGuid().ToString()+'.tmp')
     [IO.File]::Replace($backup,$live,$removed)
-    Confirm-OneFile $removed $alpha
+    Confirm-OneFile $removed $candidate
     [IO.File]::Delete($removed)
     Confirm-OneFile $live $original
     Write-Output 'Restored original ViceHook. TheOne.ini was preserved.'
@@ -32,11 +32,11 @@ if($Restore){
     $stage=Join-Path $dir.FullName ([guid]::NewGuid().ToString()+'.tmp')
     [IO.File]::Copy($package,$stage,$false)
     try{
-        Confirm-OneFile $stage $alpha
+        Confirm-OneFile $stage $candidate
         Confirm-OneFile $live $original
         [IO.File]::Replace($stage,$live,$backup)
     }finally{if([IO.File]::Exists($stage)){[IO.File]::Delete($stage)}}
-    Confirm-OneFile $live $alpha
+    Confirm-OneFile $live $candidate
     Confirm-OneFile $backup $original
     Write-Output 'The One installed. Ctrl+F7 in gameplay. Use -Restore to undo.'
 }

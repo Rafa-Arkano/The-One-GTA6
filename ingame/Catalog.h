@@ -1,5 +1,11 @@
 // Included inside namespace one. Only read data files; never load a discovered plugin.
-struct Action {std::string title,value,origin;int key;bool gamepad;};
+struct Source {std::filesystem::path path;std::string bytes;};
+struct Action {
+    std::string title,value,origin;int key;bool gamepad;
+    std::shared_ptr<Source> src;
+    size_t pos=0,len=0;
+    bool numeric=false;std::string insertName;std::vector<std::string> options;std::vector<int> chord;
+};
 struct Page {std::string name;HMODULE owner=nullptr;std::vector<Action> rows;bool padOff=false;};
 inline std::vector<Page> pages;
 inline std::string lower(std::string s){
@@ -34,6 +40,7 @@ inline int decode(std::string s,bool controllerKey){
         if(s.substr(0,4)=="dpad")s.erase(0,4);
         auto it=names.find(s);return it==names.end()?0:it->second;
     }
+    if(s=="ctrl")return VK_CONTROL;if(s=="alt")return VK_MENU;if(s=="shift")return VK_SHIFT;
     if(s.size()==1 && (s[0]>='a'&&s[0]<='z'))return s[0]-'a'+'A';
     if(s.size()==1 && s[0]>='0'&&s[0]<='9')return s[0];
     if(s.size()==7 && s.substr(0,6)=="numpad" && s[6]>='0'&&s[6]<='9')return VK_NUMPAD0+s[6]-'0';
@@ -57,7 +64,16 @@ inline void add(Page& p,Action a){
 }
 inline void config(Page& p,std::string section,std::string name,std::string val,bool visf,bool bindings){
     std::string k=lower(name),v=lower(val),s=lower(section);
-    if(k=="pad_input" || k=="gamepadenabled"){if(v=="0"||v=="false")p.padOff=true;return;}
+    if(k=="pad_input" || k=="gamepadenabled"){
+        if(v=="0"||v=="false")p.padOff=true;
+        if((lower(p.name)=="kerosene.asi"&&k=="pad_input")||(lower(p.name)=="ostimgta.asi"&&k=="gamepadenabled")){
+            Action toggle{"Activar mando",val,"Config",0,true};
+            toggle.options=k=="pad_input"?std::vector<std::string>{"1","0"}:std::vector<std::string>{"true","false"};
+            add(p,toggle);
+        }
+        return;
+    }
+    if(k=="gamepadinverty"||k=="gamepadsticksensitivity"||k=="gamepaddeadzone")return;
     if(k.find("max_hotkeys")!=k.npos||k.empty()||val.empty()||k=="preset"||k=="controller_swap_modifiers"||v=="true"||v=="false")return;
     for(auto word:{"secret","token","license","password","api_key","apikey","private","sensitivity","enabled","timeout","window","deadzone","delay","showkeyhints"})
         if((s+"/"+k).find(word)!=s.npos)return;
@@ -79,11 +95,17 @@ inline void config(Page& p,std::string section,std::string name,std::string val,
     add(p,{name,val,"Config",decode(val,gamepad),gamepad});
 }
 inline void readSettings(Page& p,const std::filesystem::path& path){
-    std::ifstream in(path,std::ios::binary);
+    std::ifstream fileIn(path,std::ios::binary);
+    auto src=std::make_shared<Source>();src->path=path;
+    src->bytes.assign(std::istreambuf_iterator<char>(fileIn),{});
+    if(src->bytes.find('\0')!=std::string::npos)return;
+    std::istringstream in(src->bytes);
+    size_t cursor=0;
     std::string line,section;
     auto stem=lower(path.stem().u8string());
     bool lua=lower(path.extension().u8string())==".lua";
     while(std::getline(in,line)){
+        size_t start=cursor;cursor+=line.size()+1;
         if(line.size()>4096)continue;
         if(line.substr(0,3)=="\xef\xbb\xbf")line.erase(0,3);
         line=trim(line);
@@ -96,14 +118,28 @@ inline void readSettings(Page& p,const std::filesystem::path& path){
             auto name=trim(line.substr(comma+1));name=name.substr(0,name.find_first_of(" (,)"));
             if(name=="function")name=line.find("menu:open()")!=line.npos?"Abrir menu":"Atajo Lua";
             auto val=line.substr(a+1,b-a-1);
-            add(p,{name,val,"Lua",decode(val,false),false});continue;
+            const size_t leading=src->bytes.find(line,start);
+            if(leading!=std::string::npos && val.find_first_of("\\\"'")==val.npos)
+                add(p,{name,val,"Lua",decode(val,false),false,src,leading+a+1,val.size()});
+            continue;
         }
         if(line[0]=='['){auto end=line.find(']');if(end!=line.npos)section=trim(line.substr(1,end-1));continue;}
         auto eq=line.find('=');if(eq==line.npos)continue;
         auto name=trim(line.substr(0,eq)),val=trim(line.substr(eq+1));
         val=trim(val.substr(0,std::min(val.find(" ;"),val.find(" #"))));
         if(val.size()>=2 && (val.front()=='"'||val.front()==39) && val.front()==val.back())val=val.substr(1,val.size()-2);
+        auto before=p.rows.size();
         config(p,section,name,val,stem=="intimacy-keys",stem=="bindings"||stem=="hotkeys"||stem=="keybinds"||stem=="keys");
+        if(p.rows.size()>before && !ends(stem,".theone") && val.find_first_of("{}[]\\\"'")==val.npos){
+            size_t where=src->bytes.find('=',start);
+            if(where==std::string::npos)continue;
+            where=src->bytes.find(val,where+1);
+            if(where==std::string::npos || where+val.size()>cursor)continue;
+            auto& row=p.rows.back();
+            row.src=src;row.pos=where;row.len=val.size();
+            if(lower(p.name)=="ostimgta.asi" && lower(name).rfind("gamepad",0)==0)row.title=name;
+            row.numeric=lower(path.extension().u8string())==".toml" && where>0 && src->bytes[where-1]!='"' && src->bytes[where-1]!=39;
+        }
     }
 }
 struct ClaimRow {HMODULE module;Action action;};
@@ -114,7 +150,9 @@ inline void claim(int id,HMODULE mod,const std::string& owner,const std::string&
     if(!find(mod))return;
     std::string value;
     for(int k:keys){if(!value.empty())value+="+";value+=label(k);}
-    claims[id]={mod,{title=="(no label)"?owner:title,value,"Declarado",keys.size()==1?keys.front():0,pad(keys.front())}};
+    Action row{title=="(no label)"?owner:title,value,"Declarado",keys.size()==1?keys.front():0,pad(keys.front())};
+    if(keys.size()>1)row.chord=keys;
+    claims[id]={mod,row};
 }
 inline void release(int id,HMODULE mod=nullptr){
     std::lock_guard<std::recursive_mutex> l(gate);
@@ -123,7 +161,7 @@ inline void release(int id,HMODULE mod=nullptr){
 }
 // Simple JSON scalars only. Never interpret script or config text as code.
 struct Reader {
-    const std::string& data;Page& page;size_t pos=0;
+    const std::string& data;Page& page;std::shared_ptr<Source> src;size_t pos=0;
     char peek(){pos=data.find_first_not_of(" \t\r\n",pos);return pos==data.npos?0:data[pos];}
     bool quoted(std::string& token){
         if(peek()!='"')return false;
@@ -155,6 +193,7 @@ struct Reader {
                 if(next!=',')return false;
             }
         }
+        size_t offset=pos;
         std::string value;
         if(c=='"'){if(!quoted(value))return false;}
         else{
@@ -164,16 +203,22 @@ struct Reader {
             if(value=="null"||value=="true"||value=="false")return true;
             if(value.empty()||value.find_first_not_of("0123456789+-.eE")!=value.npos)return false;
         }
+        auto before=page.rows.size();
         if(value.find('\\')==value.npos)config(page,section,name,value,false,false);
+        if(page.rows.size()>before){
+            auto& row=page.rows.back();row.src=src;row.numeric=c!='"';
+            row.pos=offset+(c=='"');row.len=value.size();
+        }
         return true;
     }
 };
 inline void readJson(Page& p,const std::filesystem::path& path){
     std::ifstream in(path,std::ios::binary);
     std::string data((std::istreambuf_iterator<char>(in)),{});
-    if(data.substr(0,3)=="\xef\xbb\xbf")data.erase(0,3);
-    Reader r{data,p};if(!r.parse("","",0)||r.peek())p.rows.clear();
+    auto src=std::make_shared<Source>();src->path=path;src->bytes=std::move(data);
+    Reader r{src->bytes,p,src};if(src->bytes.substr(0,3)=="\xef\xbb\xbf")r.pos=3;if(!r.parse("","",0)||r.peek())p.rows.clear();
 }
+#include "Hints.h"
 inline void scan(){
     namespace fs=std::filesystem;
     pages.clear();
@@ -185,7 +230,7 @@ inline void scan(){
         auto name=text(entry.second.name);
         auto& p=get(name);p.owner=entry.first;
     }
-    std::vector<fs::path> files;
+    std::vector<fs::path> files,binaries;
     auto root=fs::path(vhDir());
     std::error_code ec;
     for(fs::recursive_directory_iterator it(root,fs::directory_options::skip_permission_denied,ec),end;it!=end&&!ec;it.increment(ec)){
@@ -198,7 +243,7 @@ inline void scan(){
         }
         if(name=="theone.ini"||name=="vicehook.dll"||name=="vicehook.ini")continue;
         auto ext=lower(path.extension().u8string());
-        if(ext==".asi"||ext==".dll"){get(path.filename().u8string());continue;}
+        if(ext==".asi"||ext==".dll"){get(path.filename().u8string());binaries.push_back(path);continue;}
         if(ext==".js"||ext==".luau"){get(path.filename().u8string());continue;}
         if((ext==".ini"||ext==".toml"||ext==".cfg"||ext==".lua"||ext==".json") && it->file_size(ec)<=2097152)files.push_back(path);
     }
@@ -252,6 +297,35 @@ inline void scan(){
             return row.origin=="Config" && row.gamepad==a.action.gamepad && lower(row.title)==lower(a.action.title);
         }),dest.rows.end());
         add(dest,a.action);
+    }
+    for(auto& path:binaries)binaryHints(get(path.filename().u8string()),path);
+    for(auto& pair:index)for(auto& row:pair.second.rows){
+        if(row.chord.empty() && !row.key && row.value.find('+')!=row.value.npos && row.value.find(',')==row.value.npos){
+            std::istringstream parts(row.value);std::string part;
+            while(std::getline(parts,part,'+')){
+                int k=decode(part,row.gamepad);
+                if(!k){row.chord.clear();break;}
+                row.chord.push_back(k);
+            }
+        }
+    }
+    if(index.count("ostimgta.asi")){
+        auto& os=index.at("ostimgta.asi");
+        std::shared_ptr<Source> ini;
+        for(auto& r:os.rows)if(r.src && lower(r.src->path.filename().u8string())=="ostimgta.ini")ini=r.src;
+        if(ini){
+            auto section=ini->bytes.find("[Gamepad]");
+            auto start=section==std::string::npos?section:ini->bytes.find('\n',section);
+            for(auto& r:os.rows){
+                if(r.origin=="Campo DLL/ASI" && start!=std::string::npos && ini->bytes.find(r.title)==std::string::npos){
+                    r.insertName=r.title;r.src=ini;r.pos=start+1;
+                }
+                if(r.title=="gamepadMenuChord")r.options={"LB+RB","LB+DPAD_DOWN","LB+BACK","L3+R3"};
+                if(r.title=="gamepadEndSceneBind")r.options={"LB+B_OR_BACK","LB+B","RB+B","HOLD_BACK","L3+B","NONE"};
+                if(r.title=="gamepadBindSpeed")r.options={"DPAD+TRIGGERS","TRIGGERS","DPAD","BUMPERS","NONE"};
+                else if(r.title.rfind("gamepadBind",0)==0)r.options={"DPAD_UP","DPAD_DOWN","DPAD_LEFT","DPAD_RIGHT","A","B","X","Y","LB","RB","LT","RT","L3","R3","BACK","NONE"};
+            }
+        }
     }
     for(auto& pair:index){
         auto& page=pair.second;

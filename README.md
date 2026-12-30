@@ -4,6 +4,10 @@
 
 [Download the preview](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.2.0) · [For mod sites](DISTRIBUTION.md) · [Report a missing format](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
 
+**[In-game 1.0 alpha](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-alpha.1)** · [Installation and limitations](ingame/README.md). Experimental ViceHook 0.36.0 replacement for per-plugin keyboard and gamepad routing. Manual input selection, partial coverage, no gameplay validation yet.
+
+## Standalone editor
+
 **Preview 0.2.0 · Spanish interface.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
 
 ## Quick start

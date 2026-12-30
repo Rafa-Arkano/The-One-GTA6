@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Mods,[switch]$Restore,[switch]$Check)
 $ErrorActionPreference='Stop'
 $original='89F57942E101234732946901A0F1A494D11836335D24A78BF91E06B7D124819A'
-$alpha='4983023402D9AFB1EB947EE2405114FAB47F3BC2F031467F93961B6CA1E3C023'
+$alpha='007997656EB236C3DB07F177F9EA6BD6532C11AE9CD0212E478EA7014FE4D695'
 $dir=Get-Item -LiteralPath $Mods
 if(!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Choose the real mods directory.'}
 $live=Join-Path $dir.FullName 'ViceHook.dll'

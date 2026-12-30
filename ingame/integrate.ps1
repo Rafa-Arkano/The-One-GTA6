@@ -68,3 +68,11 @@ foreach($hostName in 'visehost','shvihost'){
     }
     [IO.File]::WriteAllText($file,$body)
 }
+Copy-Item -LiteralPath "$PSScriptRoot/Catalog.h" -Destination $src
+$file=Join-Path $src 'keyclaims.cpp'
+$body=Get-Content -LiteralPath $file -Raw
+$body=Replace-Once $body $include ($include+[char]10+'#include "TheOne.h"')
+$body=Replace-Once $body '    g_claims.push_back(c);' ('    g_claims.push_back(c);'+[char]10+'    one::claim(c.id,c.module,c.owner,c.label,c.keys);')
+$body=Replace-Once $body 'VH_API void inputRelease(int id) {' ('VH_API void inputRelease(int id) {'+[char]10+'    one::release(id);')
+$body=Replace-Once $body 'void inputClaimsDrop(HMODULE module) {' ('void inputClaimsDrop(HMODULE module) {'+[char]10+'    one::release(0,module);')
+[IO.File]::WriteAllText($file,$body)

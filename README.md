@@ -1,12 +1,24 @@
 # The One — GTA VI Mod Keybind Editor
 
-**One to rule them all.** A portable Windows utility by [Rafa-Arkano](https://github.com/Rafa-Arkano) for editing keyboard, mouse and controller bindings across GTA 6 mods.
+**One to rule them all.** By [Rafa-Arkano](https://github.com/Rafa-Arkano).
 
-[Download the preview](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.2.0) · [For mod sites](DISTRIBUTION.md) · [Report a missing format](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
+## In-game menu · 1.0 RC1
 
-**[In-game 1.0 RC1](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.1)** · [Installation and limitations](ingame/README.md). Experimental ViceHook 0.36.0 replacement for per-plugin keyboard and gamepad routing. Browse detected actions, remap supported inputs or edit compatible configuration fields from the overlay. Discovery includes clues from DLL and ASI text. Coverage is partial.
+**[Download RC1 for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.1)** · [Installation and controls / Instalación y controles](ingame/README.md) · [For mod sites](DISTRIBUTION.md) · [Report a missing binding](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
+
+Browse detected GTA VI mod actions and change supported keyboard and controller bindings in the game. The Spanish menu adapts to your last input device.
+
+![The One menu preview with keyboard shortcuts and alternate bindings](ingame/preview.png)
+
+*Preview rendered outside the game using the menu drawing code.*
+
+Open with **Ctrl + F7** or **View + D-pad Up**. Use **↑ ↓** to switch mods and **← →** to select an action. Press **Enter / A** to reassign a control or **F3 / X** to edit a supported configuration field with a backup.
+
+**Offline single-player only.** RC1 replaces the original ViceHook 0.36.0 DLL with an unsigned experimental build. Read the installation and recovery instructions before installing. Text found in DLL and ASI files can suggest bindings. Some actions remain unknown or read-only.
 
 ## Standalone editor
+
+[Download the standalone editor for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.2.0) to edit keyboard, mouse and controller settings with the game closed.
 
 **Preview 0.2.0 · Spanish interface.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
 

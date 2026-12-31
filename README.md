@@ -63,4 +63,4 @@ For unsupported formats, open an issue with the mod name, version, public link, 
 
 Build and test from a Windows PowerShell prompt with .\build.ps1. The build uses the installed .NET Framework C# compiler. No external packages or game files are required.
 
-Unofficial community project. No affiliation with Rockstar Games or Take-Two. See [redistribution terms](DISTRIBUTION.md).
+Unofficial community project. No affiliation with Rockstar Games or Take-Two. Original code and documentation © 2026 Rafa-Arkano · [MIT license](LICENSE) · [Third-party notices and suggested credit](DISTRIBUTION.md).

@@ -64,7 +64,7 @@ Cada edición de archivo confirmada crea una copia .TheOne-*.bak al lado del ori
 
 - ViceHook keyboard events, keyIsDown and getPadState. VISE and ScriptHook VI callbacks hosted by this build. Eligible keyboard and XInput reads already routed through ViceHook for registered plugins or DLL/ASI files under its mods directory.
 - Other loaders, independent input paths, raw HID, native game actions, axes, arbitrary synthetic chords, cross-device translation and plugins outside these paths are not covered. A module can mix supported and unsupported input paths. Ctrl, Escape, F7 and loader shortcuts are reserved. Display and capture are in Spanish.
-- Game or launcher updates may replace this build. Revert before upgrading. Keep LICENSE and NOTICE.md when redistributing. This fork changes input routing and overlay behavior. Third-party rights remain with their authors.
+- Game or launcher updates may replace this build. Revert before upgrading. Keep the MIT notices for [The One](../LICENSE) and ViceHook, plus NOTICE.md for third-party terms. This fork changes input routing and overlay behavior. Third-party rights remain with their authors.
 - Offline tests exercised two fixture modules with fixed F4 handlers, key press/release, isolation, controller routing, persistence, conflicts and deletion. The loader's 353 exported names and ordinals matched the upstream DLL. The install/restore test used a copy. In a gameplay test before the visual refresh, the overlay opened with nine groups and the tester navigated mods and actions. The refreshed layout, physical controller behavior and end-to-end rebinding still require in-game validation.
 
 ## Source and verification

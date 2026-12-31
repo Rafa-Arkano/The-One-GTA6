@@ -1,24 +1,23 @@
-# For GTA VI mod sites and mirrors
+# The One · For GTA VI mod sites
 
-**The One — GTA VI Mod Keybind Editor**  
-**Author and required credit: [Rafa-Arkano](https://github.com/Rafa-Arkano)**  
-**Original project: https://github.com/Rafa-Arkano/The-One-GTA6**  
-**Official downloads: https://github.com/Rafa-Arkano/The-One-GTA6/releases**
-
-GTA 6 mod directories, news sites and community mirrors are welcome to list The One and redistribute the unmodified official release ZIP free of charge. Please display the author credit and original project link prominently on the download page, retain this notice and identify the version as a preview. This permission covers the intact release ZIP only. No repackaging, bundled installers or modified builds are authorized by this notice.
+**Suggested author credit** — [Rafa-Arkano](https://github.com/Rafa-Arkano)
+**Original project** — https://github.com/Rafa-Arkano/The-One-GTA6
+**Official releases** — https://github.com/Rafa-Arkano/The-One-GTA6/releases
 
 ## Ready-to-publish listing
 
-**The One v0.2.0 Preview — GTA 6 keyboard and controller keybind editor by Rafa-Arkano**
+**The One 1.0 RC1 by Rafa-Arkano — In-game keyboard and controller settings for GTA VI mods**
 
-Find and edit configurable shortcuts across GTA VI mods in one lightweight Windows app. Search by action, check duplicate values and save with automatic backups. Includes manual editing for supported INI, CFG, TOML and JSON files. Spanish interface. Works offline. Compatibility depends on each mod exposing editable settings. Hardcoded controls are unsupported.
+Browse detected mod actions, change supported bindings and edit compatible configuration files with backups. Open with Ctrl + F7 or View + D-pad Up. Some controls are hidden or read-only. Spanish interface, Windows x64, offline single-player only. This unsigned experimental build replaces the original ViceHook 0.36.0 DLL by Ethan Aldrich. [Installation and recovery](https://github.com/Rafa-Arkano/The-One-GTA6/blob/main/ingame/README.md).
+
+The separate desktop preview 0.2.0 edits configuration files with the game closed.
+
+## License and attribution
+
+Rafa-Arkano licenses the original The One code and documentation under MIT. This also covers the original contributions in the 0.2.0, 1.0.0-alpha.1, 1.0.0-alpha.2 and 1.0.0-rc.1 packages. Keep the copyright and permission notice in copies or substantial portions as required by the [MIT license](https://github.com/Rafa-Arkano/The-One-GTA6/blob/main/LICENSE). Third-party materials retain their own licenses. In the in-game packages, LICENSE covers ViceHook, NOTICE.md lists third-party terms and LICENSE-The-One.txt covers The One.
+
+Please credit **Rafa-Arkano** visibly on the listing, link to the original project, mirror the intact official ZIP if hosting, and label modified versions as unofficial. These requests add no conditions to MIT. Use the actual version on each download.
 
 ## Para portales de mods
 
-Podéis publicar la ficha y alojar gratis el ZIP oficial sin modificar. Indicad de forma visible **Autor: Rafa-Arkano**, enlazad el proyecto original y mantened esta nota y la indicación de versión preliminar. No se autoriza reempaquetar ni añadir instaladores.
-
-The One reúne los atajos configurables de mods de GTA VI en una aplicación portátil para Windows. Permite buscar acciones, editar teclado, ratón y mando y guardar una copia de seguridad. Admite campos sencillos de INI, CFG, TOML y JSON. No modifica controles fijos en el código.
-
-## In-game edition · 1.0.0-rc.1
-
-The One by **Rafa-Arkano** adds per-plugin input remapping inside GTA VI using a modified build of **ViceHook 0.36.0 by Ethan Aldrich**. It supports selected DLL and ASI input paths. Automatic discovery of exposed controls and in-game reassignment by action. Offline single-player only. This is an unsigned experimental replacement for ViceHook.dll. It can discover embedded prompts and edit supported configuration fields. Some controls remain unknown or read-only. Identify it as a release candidate, retain LICENSE and NOTICE.md, and link to the original project for compatibility updates. The third-party components retain their existing licenses.
+Podéis publicar la ficha y alojar el ZIP. Os pedimos que indiquéis **Autor: Rafa-Arkano**, enlacéis el proyecto original, conservéis el ZIP oficial intacto y distingáis las versiones modificadas. Son peticiones de difusión. La licencia MIT exige conservar el aviso de copyright y el permiso en las copias o partes sustanciales. Los componentes de terceros conservan sus licencias.

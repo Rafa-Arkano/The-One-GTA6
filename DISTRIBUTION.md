@@ -6,11 +6,11 @@
 
 ## Ready-to-publish listing
 
-**The One 1.0 RC2 by Rafa-Arkano — In-game keyboard and controller settings for GTA VI mods**
+**The One 1.0 RC3 by Rafa-Arkano — In-game keyboard and controller settings for GTA VI mods**
 
-Browse detected mod actions, change supported bindings and edit compatible configuration files with backups. Open with Ctrl + F7 or View + D-pad Up. Some controls are hidden or read-only. English, Spanish, Russian, Simplified Chinese, Brazilian Portuguese and French. Change language with F6 or Menu while browsing. Windows x64, offline single-player only. This unsigned experimental build replaces the original ViceHook 0.36.0 DLL by Ethan Aldrich. [Installation and recovery](https://github.com/Rafa-Arkano/The-One-GTA6/blob/main/ingame/README.md).
+Search detected mod actions, check possible conflicts, switch between three mapping profiles, change supported bindings and edit compatible configuration files with backups. Open with Ctrl + F7 or View + D-pad Up. Some controls are hidden or read-only. English, Spanish, Russian, Simplified Chinese, Brazilian Portuguese, French, German, Italian, Japanese, Korean, Polish and Turkish. Change language with F6 or Menu while browsing. Windows x64, offline single-player only. This unsigned experimental build replaces the original ViceHook 0.36.0 DLL by Ethan Aldrich. [Installation and recovery](https://github.com/Rafa-Arkano/The-One-GTA6/blob/main/ingame/README.md).
 
-The separate desktop preview 0.3.0 edits configuration files with the game closed.
+The separate desktop preview 0.4.0 edits configuration files with the game closed.
 
 ## License and attribution
 

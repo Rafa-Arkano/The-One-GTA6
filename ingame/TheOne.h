@@ -40,6 +40,31 @@ inline bool supported(int k){
         k!=VK_F7 && (!pad(k) || k<=VK_GAMEPAD_RIGHT_THUMBSTICK_BUTTON);
 }
 inline std::wstring setting(int k){return L"VK"+std::to_wstring(k);}
+// Called under gate. Profile A keeps the original RC2 sections.
+inline int profile=-1;
+inline void loadProfile(){
+    int n=GetPrivateProfileIntW(L"TheOne",L"Profile",0,file().c_str());
+    profile=n>=0&&n<3?n:0;
+}
+inline std::wstring sectionName(const Plugin& p){
+    return profile<=0?p.name:std::to_wstring(profile+1)+L":"+p.name;
+}
+inline void readRules(Plugin& p){
+    if(profile<0)loadProfile();
+    p.logical={};p.physical={};
+    wchar_t section[4096]={};
+    DWORD len=GetPrivateProfileSectionW(sectionName(p).c_str(),section,4096,file().c_str());
+    if(len<4094)for(wchar_t* row=section;*row;row+=wcslen(row)+1){
+        int a=0,b=0;wchar_t extra;
+        if(swscanf_s(row,L"VK%d=%d%c",&a,&b,&extra,1u)==2 && supported(a) && supported(b) && pad(a)==pad(b))p.set(a,b);
+    }
+}
+inline bool savePreference(const wchar_t* name,const wchar_t* value){
+    auto path=file();
+    auto attr=GetFileAttributesW(path.c_str());
+    return (attr==INVALID_FILE_ATTRIBUTES||!(attr&FILE_ATTRIBUTE_REPARSE_POINT))&&
+        WritePrivateProfileStringW(L"TheOne",name,value,path.c_str());
+}
 inline Plugin* find(HMODULE mod){
     if(!mod)return nullptr;
     auto it=plugins.find(mod);
@@ -53,12 +78,7 @@ inline Plugin* find(HMODULE mod){
     const wchar_t* ext=name.c_str()+name.size()-4;
     if(_wcsicmp(ext,L".dll") && _wcsicmp(ext,L".asi"))return nullptr;
     Plugin& p=plugins[mod];p.name=name;
-    wchar_t section[4096]={};
-    DWORD len=GetPrivateProfileSectionW(name.c_str(),section,4096,file().c_str());
-    if(len<4094)for(wchar_t* row=section;*row;row+=wcslen(row)+1){
-        int a=0,b=0;wchar_t extra;
-        if(swscanf_s(row,L"VK%d=%d%c",&a,&b,&extra,1u)==2 && supported(a) && supported(b) && pad(a)==pad(b))p.set(a,b);
-    }
+    readRules(p);
     return &p;
 }
 // Direct polling is eligible only inside the mod directory, or for a registered plugin.
@@ -127,6 +147,8 @@ inline std::string label(int k){
     for(auto b:buttons)if(k==b.vk)return b.label;
     if(k>=VK_F1 && k<=VK_F24)return "F"+std::to_string(k-VK_F1+1);
     if((k>='0' && k<='9') || (k>='A' && k<='Z'))return std::string(1,static_cast<char>(k));
+    if(k==VK_LBUTTON)return "LMB";if(k==VK_RBUTTON)return "RMB";if(k==VK_MBUTTON)return "MMB";
+    if(k==VK_RMENU)return "RAlt";if(k==VK_LMENU)return "LAlt";
     if(k==VK_CONTROL)return "Ctrl";if(k==VK_MENU)return "Alt";if(k==VK_SHIFT)return "Shift";
     if(k==VK_RETURN)return "Enter";
     if(k==VK_BACK)return "Backspace";
@@ -144,9 +166,9 @@ inline std::string text(const std::wstring& name){
 }
 #include "Catalog.h"
 inline int language=1;
-inline constexpr const wchar_t* codes[]={L"es",L"en",L"ru",L"zh",L"pt",L"fr"};
+inline constexpr const wchar_t* codes[]={L"es",L"en",L"ru",L"zh",L"pt",L"fr",L"de",L"it",L"ja",L"ko",L"pl",L"tr"};
 inline int languageIndex(const wchar_t* code){
-    for(int i=0;i<6;++i)if(!_wcsnicmp(code,codes[i],2)&&(code[2]==0||code[2]==L'-'))return i;
+    for(int i=0;i<int(std::size(codes));++i)if(!_wcsnicmp(code,codes[i],2)&&(code[2]==0||code[2]==L'-'))return i;
     return 1;
 }
 inline void loadLanguage(){
@@ -157,17 +179,20 @@ inline void loadLanguage(){
 }
 inline const auto& translations(){
     static const auto rows=[](){
-        std::map<std::string,std::array<std::string,6>> table;
-        std::istringstream input(
+        std::map<std::string,std::array<std::string,std::size(codes)>> table;
+        const char* chunks[]={
 #include "Languages.inc"
-        );
+        };
+        for(auto chunk:chunks){
+        std::istringstream input(chunk);
         std::string row;
         while(std::getline(input,row)){
             if(row.empty())continue;
             std::istringstream fields(row);
-            std::array<std::string,6> values;
+            std::array<std::string,std::size(codes)> values;
             for(auto& v:values)std::getline(fields,v,'|');
             table.emplace(values[0],values);
+        }
         }
         return table;
     }();
@@ -192,6 +217,80 @@ inline std::string current(const Action& row,const Plugin* p){
     if(!k)return "Desplazado";
     return k==row.key?row.value:label(k);
 }
+inline Plugin* mapping(Page& page){
+    auto it=plugins.find(page.owner);
+    if(it!=plugins.end())return &it->second;
+    return !page.owner&&!page.pending.name.empty()?&page.pending:nullptr;
+}
+inline std::string actionName(const Action& r);
+inline std::string conflict;
+inline bool refreshConflict=true;
+inline std::vector<int> effective(const Action& r,const Plugin* p){
+    std::vector<int> keys=r.chord;
+    if(r.key)keys={r.key};
+    if(p)for(int& k:keys)if(!(k=p->poll(k)))return {};
+    std::sort(keys.begin(),keys.end());
+    return keys;
+}
+inline std::string overlap(Page& page,const Action& row){
+    if(page.padOff&&row.gamepad)return {};
+    auto keys=effective(row,mapping(page));
+    if(keys.empty())return {};
+    for(auto& other:pages){
+        if(&other==&page||(row.gamepad&&other.padOff))continue;
+        auto p=mapping(other);
+        for(auto& a:other.rows)if(a.gamepad==row.gamepad&&effective(a,p)==keys)
+            return clip(other.name,22)+" / "+clip(actionName(a),24);
+    }
+    return {};
+}
+inline std::wstring query;
+inline constexpr wchar_t alphabet[]=L"abcdefghijklmnopqrstuvwxyz0123456789 ";
+inline int letter=0;
+inline std::vector<std::pair<int,int>> hits;
+inline int cursor=0;
+inline std::wstring fold(const std::string& str){
+    std::wstring out(str.size(),0);
+    int n=MultiByteToWideChar(CP_UTF8,0,str.data(),int(str.size()),out.data(),int(out.size()));
+    out.resize(n);if(n)CharLowerBuffW(out.data(),n);
+    return out;
+}
+inline void search(){
+    hits.clear();cursor=0;
+    if(query.empty())return;
+    auto needle=query;CharLowerBuffW(needle.data(),DWORD(needle.size()));
+    for(int i=0;i<int(pages.size());i++){
+        auto& page=pages[i];auto p=mapping(page);
+        for(int j=0;j<int(page.rows.size());j++){
+            auto& r=page.rows[j];
+            if(fold(page.name+" "+r.title+" "+actionName(r)+" "+current(r,p)).find(needle)!=std::wstring::npos)
+                hits.emplace_back(i,j);
+        }
+    }
+}
+inline void searchInput(const Keys& now,const Keys& last){
+    auto hit=[&](int k){return now[k]&&!last[k];};
+    if(hit(VK_GAMEPAD_DPAD_LEFT)||hit(VK_GAMEPAD_DPAD_RIGHT)){
+        int n=int(std::size(alphabet))-1;
+        letter=(letter+n+(hit(VK_GAMEPAD_DPAD_LEFT)?-1:1))%n;
+    }else if(hit(VK_GAMEPAD_X)&&query.size()<36){query+=alphabet[letter];search();}
+    else if((hit(VK_BACK)||hit(VK_GAMEPAD_Y))&&!query.empty()){
+        query.pop_back();search();
+    }else if(!hits.empty()&&(hit(VK_RETURN)||hit(VK_GAMEPAD_A))){
+        selected=hits[cursor].first;rule=hits[cursor].second;stage=0;refreshConflict=true;return;
+    }else if(!hits.empty()&&(hit(VK_DOWN)||hit(VK_UP)||hit(VK_GAMEPAD_DPAD_DOWN)||hit(VK_GAMEPAD_DPAD_UP))){
+        int n=int(hits.size());
+        cursor=(cursor+n+((hit(VK_DOWN)||hit(VK_GAMEPAD_DPAD_DOWN))?1:-1))%n;
+    }else if(query.size()<36 && !now[VK_CONTROL]&&!now[VK_MENU]){
+        BYTE state[256]={};state[VK_SHIFT]=now[VK_SHIFT]?128:0;
+        for(int k=VK_SPACE;k<255;k++){
+            if(!hit(k)||pad(k)||k==VK_DELETE)continue;
+            wchar_t chars[4]={};
+            int n=ToUnicode(k,MapVirtualKeyW(k,MAPVK_VK_TO_VSC),state,chars,4,4);
+            if(n==1&&chars[0]>=32&&chars[0]!=127){query+=chars[0];search();break;}
+        }
+    }
+}
 inline void frame(const Keys& now,bool focus,int console,int reload){
     static Keys last{};
     auto hit=[&](int k){return now[k] && !last[k];};
@@ -203,43 +302,52 @@ inline void frame(const Keys& now,bool focus,int console,int reload){
     if((now[VK_CONTROL] && hit(VK_F7)) || (now[VK_GAMEPAD_VIEW] && hit(VK_GAMEPAD_DPAD_UP))){
         open=!open;stage=0;notice.clear();last=now;
         if(open){
-            loadLanguage();
+            loadLanguage();if(profile<0)loadProfile();refreshConflict=true;
             try{scan();}catch(const std::exception&){pages.clear();notice="No se pudo leer el catalogo";}
             selected=0;rule=0;
         }
         return;
     }
     if(!open){last=now;return;}
-    if(hit(VK_ESCAPE) || ((stage==0||stage==4||stage==5||stage==6) && hit(VK_GAMEPAD_B))){
+    if(hit(VK_ESCAPE) || ((stage==0||stage==4||stage==5||stage==6||stage==7) && hit(VK_GAMEPAD_B))){
         if(stage)stage=0;else open=false;
         notice.clear();last=now;return;
     }
+    if(stage==7){searchInput(now,last);last=now;return;}
+    if(!stage && (hit(VK_F5)||hit(VK_GAMEPAD_LEFT_SHOULDER)||(now[VK_CONTROL]&&hit('F')))){
+        query.clear();hits.clear();letter=0;stage=7;notice.clear();last=now;return;
+    }
     if(!stage && (hit(VK_F6)||hit(VK_GAMEPAD_MENU))){
-        language=(language+1)%6;notice.clear();
-        auto path=file();
-        auto attr=GetFileAttributesW(path.c_str());
-        if((attr!=INVALID_FILE_ATTRIBUTES && (attr&FILE_ATTRIBUTE_REPARSE_POINT)) ||
-           !WritePrivateProfileStringW(L"TheOne",L"Language",codes[language],path.c_str()))
-            notice="No se pudo guardar TheOne.ini";
+        language=(language+1)%std::size(codes);notice.clear();refreshConflict=true;
+        if(!savePreference(L"Language",codes[language]))notice="No se pudo guardar TheOne.ini";
+        last=now;return;
+    }
+    if(!stage && (hit(VK_F8)||hit(VK_GAMEPAD_RIGHT_SHOULDER)||(now[VK_CONTROL]&&hit('P')))){
+        int next=(profile+1)%3;
+        if(savePreference(L"Profile",std::to_wstring(next).c_str())){
+            profile=next;
+            for(auto& entry:plugins)readRules(entry.second);
+            for(auto& page:pages)if(!page.pending.name.empty())readRules(page.pending);
+            notice="Perfil activo";refreshConflict=true;
+        }else notice="No se pudo guardar TheOne.ini";
         last=now;return;
     }
     if(!pages.empty()){
         int count=static_cast<int>(pages.size());
         if(!stage){
             int move=(hit(VK_DOWN)||hit(VK_GAMEPAD_DPAD_DOWN))-(hit(VK_UP)||hit(VK_GAMEPAD_DPAD_UP));
-            if(move){selected=(selected+count+move)%count;rule=0;notice.clear();}
+            if(move){refreshConflict=true;selected=(selected+count+move)%count;rule=0;notice.clear();}
         }
         auto& page=pages[selected];
-        auto found=plugins.find(page.owner);
-        Plugin* plugin=found==plugins.end()?nullptr:&found->second;
+        Plugin* plugin=mapping(page);
         int n=static_cast<int>(page.rows.size());
         if(n && !stage){
             int move=(hit(VK_RIGHT)||hit(VK_GAMEPAD_DPAD_RIGHT))-(hit(VK_LEFT)||hit(VK_GAMEPAD_DPAD_LEFT));
-            if(move){rule=(rule+n+move)%n;notice.clear();}
+            if(move){refreshConflict=true;rule=(rule+n+move)%n;notice.clear();}
         }
         if(n){
             auto& row=page.rows[rule];
-            if(configInput(row,now,last,console,reload)){last=now;return;}
+            if(configInput(row,now,last,console,reload)){refreshConflict=true;last=now;return;}
             if(!stage && row.src && (hit(VK_F3)||hit(VK_GAMEPAD_X)||
                 ((hit(VK_RETURN)||hit(VK_GAMEPAD_A))&&(!plugin||!supported(row.key)||row.key==console||row.key==reload||(row.gamepad&&page.padOff))))){
                 if(plugin && row.key && (plugin->physical[row.key]||plugin->logical[row.key]))notice="Restaura primero la regla activa";
@@ -255,10 +363,10 @@ inline void frame(const Keys& now,bool focus,int console,int reload){
             auto path=file();
             auto attr=GetFileAttributesW(path.c_str());
             if(attr!=INVALID_FILE_ATTRIBUTES && (attr&FILE_ATTRIBUTE_REPARSE_POINT)){notice="Archivo enlazado";return;}
-            if(!WritePrivateProfileStringW(p.name.c_str(),setting(oldKey).c_str(),newKey?std::to_wstring(newKey).c_str():nullptr,path.c_str())){
+            if(!WritePrivateProfileStringW(sectionName(p).c_str(),setting(oldKey).c_str(),newKey?std::to_wstring(newKey).c_str():nullptr,path.c_str())){
                 notice="No se pudo guardar TheOne.ini";return;
             }
-            p=next;notice=newKey?tr("Guardado")+": "+label(newKey):"Control restaurado";
+            p=next;refreshConflict=true;notice=newKey?tr("Guardado")+": "+label(newKey):"Control restaurado";
         };
         if(stage==6 && n){
             auto& keys=page.rows[rule].chord;
@@ -311,7 +419,7 @@ inline void draw(){
     if(!open)return;
     constexpr unsigned gold=0xffcf80ff,white=0xfaf9f6ff,muted=0xc4c7ceff,ink=0x14141aff;
     auto line=[](std::string t,float x,float y,float size,unsigned c,int align=0,int font=3){
-        if(language==3)font=0;
+        if(language==3||language==8||language==9)font=0;
         drawTextFont(t.c_str(),x,y,size,c,align,font);
     };
     drawRect(.05f,.075f,.57f,.109f,0x101018ef);
@@ -326,16 +434,35 @@ inline void draw(){
     line(tr("CONTROLES DE MODS"),.6f,.09f,.024f,white,2,2);
     line(std::string(usingPad?"Menu":"F6")+"   "+tr("Idioma")+"   /   "+tr(u8"Español"),.6f,.137f,.019f,gold,2);
     drawRect(.05f,.19f,.57f,.541f,0x0c0d13e6);
-    drawRect(.05f,.737f,.57f,.143f,0x0c0d13f2);
+    drawRect(.05f,.737f,.57f,.165f,0x0c0d13f2);
+    if(stage==7){
+        line(tr("Buscar")+"   /   "+text(query)+"_",.069f,.204f,.023f,gold);
+        line(std::to_string(hits.empty()?0:cursor+1)+" / "+std::to_string(hits.size()),.6f,.207f,.019f,white,2);
+        int start=std::max(0,std::min(cursor-4,int(hits.size())-9));
+        for(int i=start;i<std::min(int(hits.size()),start+9);++i){
+            auto& page=pages[hits[i].first];auto& row=page.rows[hits[i].second];
+            float y=.265f+(i-start)*.049f;
+            if(i==cursor)drawRect(.05f,y-.007f,.57f,.045f,white);
+            auto color=i==cursor?ink:white;
+            line(clip(page.name,19),.067f,y,.019f,color);
+            line(clip(actionName(row),32),.253f,y,.021f,color);
+            auto value=current(row,mapping(page));
+            if(value=="Sin asignar"||value=="No declarado"||value=="Desplazado")value=tr(value);
+            line(clip(value,language==2?30:20),.60f,y,.02f,color,2);
+        }
+        if(hits.empty())line(tr(query.empty()?"Buscar por nombre o tecla":"Sin resultados"),.07f,.31f,.021f,muted);
+        line(usingPad?u8"◀ "+text(std::wstring(1,alphabet[letter]))+u8" ▶     X +    Y −    ↑ ↓    A "+tr("Elegir")+"    B "+tr("Cancelar"):
+            u8"↑ ↓    Enter "+tr("Elegir")+"    Esc "+tr("Cancelar"),.07f,.78f,.022f,white);
+        return;
+    }
     if(pages.empty()){
         line(tr(notice.empty()?"Sin mods detectados":notice),.07f,.215f,.025f,white);
         line((usingPad?"B    ":"Esc    ")+tr("Cerrar"),.07f,.78f,.022f,white);return;
     }
     auto& page=pages[selected];
-    auto it=plugins.find(page.owner);
-    auto p=it==plugins.end()?nullptr:&it->second;
+    auto p=mapping(page);
     line(clip(page.name,26),.069f,.2f,.034f,white,0,2);
-    line(tr(p?"ACTIVO":"DETECTADO")+"     "+std::to_string(selected+1)+" / "+std::to_string(pages.size()),.6f,.21f,.02f,p?0x92e3c4ff:muted,2);
+    line(tr(page.owner&&p?"ACTIVO":"DETECTADO")+"     "+std::to_string(selected+1)+" / "+std::to_string(pages.size()),.6f,.21f,.02f,p?0x92e3c4ff:muted,2);
     drawRect(.05f,.25f,.57f,.043f,0xffffff15);
     line(tr(u8"ACCI\u00d3N"),.07f,.258f,.019f,muted);
     line(tr("DISPOSITIVO"),.355f,.258f,.019f,muted);
@@ -349,12 +476,12 @@ inline void draw(){
             drawRect(.05f,y,.57f,.047f,white);
             drawRect(.05f,y,.005f,.047f,gold);
         }else if(i%2)drawRect(.05f,y,.57f,.047f,0xffffff09);
-        line(clip(actionName(r),language==2?50:language==3?60:28),.07f,y+.009f,.022f,active?ink:white);
+        line(clip(actionName(r),language==2?50:(language==3||language==8||language==9)?54:28),.07f,y+.009f,.022f,active?ink:white);
         line(tr(r.gamepad?"Mando":"Teclado"),.355f,y+.01f,.02f,active?ink:muted);
         auto value=current(r,p);
         if(value.rfind("Combinacion #",0)==0)value=tr("Combinacion")+value.substr(11);
         else if(value=="Sin asignar"||value=="No declarado"||value=="Desplazado")value=tr(value);
-        line(clip(value,language==2?32:language==3?36:20),.6f,y+.009f,.022f,active?ink:white,2);
+        line(clip(value,language==2?32:(language==3||language==8||language==9)?30:20),.6f,y+.009f,.022f,active?ink:white,2);
     }
     if(n>8)drawRect(.623f,.295f+.384f*start/n,.0025f,.384f*8/n,white);
     auto r=n?&page.rows[rule]:nullptr;
@@ -368,16 +495,22 @@ inline void draw(){
     if(stage==1)help="Pulsa el control original que quieres sustituir.";
     else if(stage==2&&help.empty())help=pad(original)?u8"Pulsa el nuevo bot\u00f3n del mando.":"Pulsa la nueva tecla.";
     else if(stage==3)help=r&&r->gamepad?u8"Pulsa y suelta los botones del mando.":u8"Pulsa y suelta la tecla o combinaci\u00f3n.";
-    else if(stage==4)help=tr("Guardar en archivo (puede requerir reinicio)")+"   "+clip(proposed,24);
+    else if(stage==4)help=tr("Guardar para todos los perfiles")+"   "+clip(proposed,24);
     else if(stage==5)help=tr("Elige un valor")+"     <   "+clip(proposed,28)+"   >";
     else if(stage==6&&r&&!r->chord.empty())help=tr("Elige el control que quieres cambiar")+"     <   "+label(r->chord[option])+"   >";
     else if(help.empty())help=live?"Cambiar afecta a todas las acciones del mod que usan este control.":fileEdit?"Edita el archivo del mod. Puede requerir reinicio.":"Solo lectura";
-    line(tr(help),.07f,.75f,.021f,gold);
+    if(!stage&&r&&refreshConflict){conflict=overlap(page,*r);refreshConflict=false;}
+    bool warn=!stage&&r&&!conflict.empty();
+    if(warn&&notice.empty())help=tr("Coincide con")+"   "+conflict;
+    else if(warn)line("! "+clip(conflict,32),.59f,.864f,.017f,0xffaa83ff,2);
+    else if(!stage&&live&&!page.owner&&notice.empty())help="Requiere entrada compatible";
+    line(tr(help),.07f,.75f,.020f,warn?0xffaa83ff:gold);
+    if(!stage)line(std::string(usingPad?"LB":"F5")+"  "+tr("Buscar")+"       "+(usingPad?"RB":"F8")+"  "+tr("Perfil")+"  "+char('A'+std::max(0,profile)),.07f,.864f,.018f,muted);
     float x=.064f;
     auto hint=[&](const char* key,const char* action,float span){
         drawRect(x,.798f,.034f,.044f,white);
         line(tr(key),x+.017f,.807f,.020f,ink,1,key[0]<0?0:2);
-        line(tr(action),x+.039f,.807f,language==2?.017f:.019f,white);
+        line(tr(action),x+.039f,.807f,language>=6||language==2?.016f:.019f,white);
         x+=span;
     };
     if(!stage){

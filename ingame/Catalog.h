@@ -1,4 +1,4 @@
-// Included inside namespace one. Only read data files; never load a discovered plugin.
+﻿// Included inside namespace one. Only read data files; never load a discovered plugin.
 struct Source {std::filesystem::path path;std::string bytes;};
 struct Action {
     std::string title,value,origin;int key;bool gamepad;
@@ -6,7 +6,7 @@ struct Action {
     size_t pos=0,len=0;
     bool numeric=false;std::string insertName;std::vector<std::string> options;std::vector<int> chord;
 };
-struct Page {std::string name;HMODULE owner=nullptr;std::vector<Action> rows;bool padOff=false;};
+struct Page {std::string name;HMODULE owner=nullptr;std::vector<Action> rows;bool padOff=false;Plugin pending;};
 inline std::vector<Page> pages;
 inline std::string lower(std::string s){
     for(char& c:s)if(c>='A'&&c<='Z')c+='a'-'A';
@@ -37,9 +37,17 @@ inline int decode(std::string s,bool controllerKey){
             {"ls",VK_GAMEPAD_LEFT_THUMBSTICK_BUTTON},{"rs",VK_GAMEPAD_RIGHT_THUMBSTICK_BUTTON},
             {"menu",VK_GAMEPAD_MENU},{"start",VK_GAMEPAD_MENU},{"view",VK_GAMEPAD_VIEW},{"back",VK_GAMEPAD_VIEW},
             {"up",VK_GAMEPAD_DPAD_UP},{"down",VK_GAMEPAD_DPAD_DOWN},{"left",VK_GAMEPAD_DPAD_LEFT},{"right",VK_GAMEPAD_DPAD_RIGHT}};
-        if(s.substr(0,4)=="dpad")s.erase(0,4);
+        if(s.rfind("xinput_gamepad_",0)==0)s.erase(0,15);
+        if(s.rfind("gamepad_",0)==0)s.erase(0,8);
+        if(s=="left_shoulder")s="lb";if(s=="right_shoulder")s="rb";
+        if(s=="left_thumb")s="l3";if(s=="right_thumb")s="r3";
+        if(s.substr(0,4)=="dpad")s=trim(s.substr(4));
+        if(!s.empty()&&(s.front()=='_'||s.front()=='-'))s.erase(0,1);
+        if(s=="l1")return VK_GAMEPAD_LEFT_SHOULDER;if(s=="r1")return VK_GAMEPAD_RIGHT_SHOULDER;
+        if(s=="l2")return VK_GAMEPAD_LEFT_TRIGGER;if(s=="r2")return VK_GAMEPAD_RIGHT_TRIGGER;
         auto it=names.find(s);return it==names.end()?0:it->second;
     }
+    if(s=="control")return VK_CONTROL;
     if(s=="ctrl")return VK_CONTROL;if(s=="alt")return VK_MENU;if(s=="shift")return VK_SHIFT;
     if(s.size()==1 && (s[0]>='a'&&s[0]<='z'))return s[0]-'a'+'A';
     if(s.size()==1 && s[0]>='0'&&s[0]<='9')return s[0];
@@ -51,11 +59,26 @@ inline int decode(std::string s,bool controllerKey){
     static const std::map<std::string,int> names={
         {"up",VK_UP},{"down",VK_DOWN},{"left",VK_LEFT},{"right",VK_RIGHT},{"return",VK_RETURN},{"enter",VK_RETURN},
         {"back",VK_BACK},{"backspace",VK_BACK},{"home",VK_HOME},{"end",VK_END},{"tab",VK_TAB},{"space",VK_SPACE},
+        {"ins",VK_INSERT},{"del",VK_DELETE},{"pgup",VK_PRIOR},{"pgdn",VK_NEXT},{"page up",VK_PRIOR},{"page down",VK_NEXT},
+        {"numpadadd",VK_ADD},{"numpadsub",VK_SUBTRACT},{"add",VK_ADD},{"subtract",VK_SUBTRACT},
         {"insert",VK_INSERT},{"delete",VK_DELETE},{"pageup",VK_PRIOR},{"pagedown",VK_NEXT},{"capslock",VK_CAPITAL},
         {"multiply",VK_MULTIPLY},{"divide",VK_DIVIDE},{"numpadmul",VK_MULTIPLY},{"numpaddiv",VK_DIVIDE},
         {"oem_1",VK_OEM_1},{"oem_2",VK_OEM_2},{"oem_7",VK_OEM_7},{"oem_minus",VK_OEM_MINUS},
         {"oem_comma",VK_OEM_COMMA},{"oem_period",VK_OEM_PERIOD},{"lmb",VK_LBUTTON},{"rmb",VK_RBUTTON},{"mmb",VK_MBUTTON}};
     auto it=names.find(s);return it==names.end()?0:it->second;
+}
+inline bool splitChord(Action& row){
+    row.chord.clear();
+    if(row.key||row.value.empty()||row.value.back()=='+'||row.value.find('+')==row.value.npos)return false;
+    std::istringstream parts(row.value);std::string part;
+    while(std::getline(parts,part,'+')){
+        int k=decode(part,row.gamepad);
+        if(!k||pad(k)!=row.gamepad||std::find(row.chord.begin(),row.chord.end(),k)!=row.chord.end()){
+            row.chord.clear();return false;
+        }
+        row.chord.push_back(k);
+    }
+    return row.chord.size()>1;
 }
 inline void add(Page& p,Action a){
     if(a.title.empty() || a.title.size()>180 || a.value.size()>100)return;
@@ -145,7 +168,7 @@ inline void readSettings(Page& p,const std::filesystem::path& path){
 struct ClaimRow {HMODULE module;Action action;};
 inline std::map<int,ClaimRow> claims;
 inline void claim(int id,HMODULE mod,const std::string& owner,const std::string& title,const std::vector<int>& keys){
-    if(keys.empty()||!mod)return;
+    if(keys.empty()||!mod||std::any_of(keys.begin(),keys.end(),[](int k){return k<1||k>254;}))return;
     std::lock_guard<std::recursive_mutex> l(gate);
     if(!find(mod))return;
     std::string value;
@@ -243,7 +266,13 @@ inline void scan(){
         }
         if(name=="theone.ini"||name=="vicehook.dll"||name=="vicehook.ini")continue;
         auto ext=lower(path.extension().u8string());
-        if(ext==".asi"||ext==".dll"){get(path.filename().u8string());binaries.push_back(path);continue;}
+        if(ext==".asi"||ext==".dll"){
+            auto& page=get(path.filename().u8string());
+            if(!page.owner && name.find_first_of("[]\r\n")==name.npos){
+                page.pending.name=path.filename().wstring();readRules(page.pending);
+            }
+            binaries.push_back(path);continue;
+        }
         if(ext==".js"||ext==".luau"){get(path.filename().u8string());continue;}
         if((ext==".ini"||ext==".toml"||ext==".cfg"||ext==".lua"||ext==".json") && it->file_size(ec)<=2097152)files.push_back(path);
     }
@@ -300,14 +329,7 @@ inline void scan(){
     }
     for(auto& path:binaries)binaryHints(get(path.filename().u8string()),path);
     for(auto& pair:index)for(auto& row:pair.second.rows){
-        if(row.chord.empty() && !row.key && row.value.find('+')!=row.value.npos && row.value.find(',')==row.value.npos){
-            std::istringstream parts(row.value);std::string part;
-            while(std::getline(parts,part,'+')){
-                int k=decode(part,row.gamepad);
-                if(!k){row.chord.clear();break;}
-                row.chord.push_back(k);
-            }
-        }
+        if(row.chord.empty())splitChord(row);
     }
     if(index.count("ostimgta.asi")){
         auto& os=index.at("ostimgta.asi");
@@ -329,8 +351,8 @@ inline void scan(){
     }
     for(auto& pair:index){
         auto& page=pair.second;
-        if(page.owner){
-            auto& p=plugins.at(page.owner);
+        if(page.owner||!page.pending.name.empty()){
+            auto& p=page.owner?plugins.at(page.owner):page.pending;
             for(int k=1;k<255;k++){
                 if(!p.physical[k] && (!p.queries[k] || p.queryCount>48 || p.logical[k]))continue;
                 if(std::none_of(page.rows.begin(),page.rows.end(),[&](const Action& row){return row.key==k;}))

@@ -43,8 +43,8 @@ class Tests {
             try{Binding.Read(unknown,false);return 1;}catch(InvalidDataException){}
             using(var app=new TheOne(dir)){
                 var list=app.Controls.OfType<ListView>().Single();
-                var labels=new[]{"Acción","Action","Действие","操作","Ação","Action"};
-                for(int i=0;i<6;i++){
+                var labels=new[]{"Acción","Action","Действие","操作","Ação","Action","Aktion","Azione","操作","동작","Akcja","Eylem"};
+                for(int i=0;i<labels.Length;i++){
                     app.SetLanguage(i);
                     Check(list.Items.Count==5 && list.Columns[1].Text==labels[i]);
                     Check(app.T("F4")=="F4");

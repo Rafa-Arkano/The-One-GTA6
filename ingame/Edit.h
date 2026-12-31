@@ -1,4 +1,4 @@
-// File edits preserve all unrelated bytes, refuse stale data and save the old file beside it.
+﻿// File edits preserve all unrelated bytes, refuse stale data and save the old file beside it.
 inline std::string commit(Action& a,const std::string& value){
     if(!a.src || value.empty() || value.size()>100 || value.find_first_of("\r\n\"'\\;#")!=value.npos)return "Valor no admitido";
     auto& src=*a.src;
@@ -36,6 +36,8 @@ inline std::string commit(Action& a,const std::string& value){
     if(!a.insertName.empty()){a.pos+=a.insertName.size()+1;a.insertName.clear();a.origin="Config";}
     src.bytes=std::move(next);a.len=value.size();a.value=value;
     a.key=decode(value,a.gamepad);
+    if(a.numeric&&value.size()<=3&&value.find_first_not_of("0123456789")==value.npos){int k=atoi(value.c_str());a.key=k<255?k:0;}
+    splitChord(a);
     return "Guardado con copia. Puede requerir reinicio";
 }
 inline bool modifier(int key){return key==VK_CONTROL||key==VK_SHIFT||key==VK_MENU;}

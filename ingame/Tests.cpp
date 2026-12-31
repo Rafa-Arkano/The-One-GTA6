@@ -1,3 +1,4 @@
+﻿#pragma comment(lib,"user32.lib")
 #include <windows.h>
 #include <cassert>
 #include <cstdio>
@@ -28,7 +29,7 @@ int wmain(int argc,wchar_t** argv){
             int writable=0,hints=0;
             for(auto& row:page.rows){
                 if(row.src)writable++;
-                if(row.origin=="Indicio DLL/ASI"){hints++;printf("  %s : %s\n",row.title.c_str(),row.value.c_str());}
+                if(row.origin=="Indicio DLL/ASI"||row.origin=="VK DLL/ASI"){hints++;printf("  %s : %s\n",row.title.c_str(),row.value.c_str());}
             }
             printf("  file-backed %d; binary hints %d\n",writable,hints);
         }
@@ -44,6 +45,16 @@ int wmain(int argc,wchar_t** argv){
     one::binaryHints(opaque,argv[2]);
     assert(std::any_of(opaque.rows.begin(),opaque.rows.end(),[](const auto& r){return r.key==VK_F4 && r.title=="open inventory";}));
     assert(std::any_of(opaque.rows.begin(),opaque.rows.end(),[](const auto& r){return r.key==VK_GAMEPAD_RIGHT_SHOULDER && r.title=="Cycle camera";}));
+    for(auto path:{argv[2],argv[3]}){
+        one::Page mod;one::binaryHints(mod,path);
+        assert(std::any_of(mod.rows.begin(),mod.rows.end(),[](auto& r){return r.key==VK_F10 && r.origin=="VK DLL/ASI";}));
+    }
+    one::Page extra;
+    one::prompt(extra,"Hold Ctrl+F3 to switch view");
+    one::prompt(extra,"[Pad L1+DPAD_DOWN] Zoom");
+    assert(extra.rows.size()==2 && extra.rows[0].chord.size()==2 && extra.rows[1].chord.back()==VK_GAMEPAD_DPAD_DOWN);
+    one::prompt(extra,"[XINPUT_GAMEPAD_Y] Open trunk");
+    assert(extra.rows.size()==3 && extra.rows.back().key==VK_GAMEPAD_Y && extra.rows.back().gamepad);
     one::Page unrelated;
     for(auto line:{"Camera Roll: 0","Press a key to edit","n: Text in a file","[a] invalid","[F1] %s"})one::prompt(unrelated,line);
     assert(unrelated.rows.empty());
@@ -73,14 +84,27 @@ int wmain(int argc,wchar_t** argv){
     assert(testPage.owner==a && testPage.rows[0].title=="Abrir mapa");
     for(auto& page:one::pages)if(!page.owner)assert(page.rows.size()==2 && page.rows[1].gamepad);
     one::draw();assert(lines>=6 && shown.find("Enter")!=std::string::npos);
+    assert(!one::overlap(testPage,testPage.rows[0]).empty());
+    press(VK_F5);press('M');press('A');press('P');
+    assert(one::stage==7 && one::hits.size()==2);
+    press(VK_DOWN);press(VK_RETURN);assert(one::stage==0);
+    if(one::pages[one::selected].owner!=a)press(VK_DOWN);
+    press(VK_GAMEPAD_LEFT_SHOULDER);press(VK_GAMEPAD_X);assert(one::query==L"a");
+    press(VK_GAMEPAD_Y);assert(one::query.empty());press(VK_GAMEPAD_B);
     int initial=one::language;
-    for(int i=1;i<=6;++i){
+    for(int i=1;i<=12;++i){
         press(i==1?VK_GAMEPAD_MENU:VK_F6);
-        one::loadLanguage();assert(one::language==(initial+i)%6);
+        one::loadLanguage();assert(one::language==(initial+i)%12);
         shown.clear();one::draw();assert(shown.find(one::tr("CONTROLES DE MODS"))!=std::string::npos);
         assert(testPage.rows[0].title=="Abrir mapa" && testPage.rows[0].key==VK_F4);
     }
     press(VK_RETURN);assert(one::stage==2);press(VK_F9);assert(one::current(testPage.rows[0],&one::plugins[a])=="F9");
+    assert(one::overlap(testPage,testPage.rows[0]).empty());
+    press(VK_F8);assert(one::profile==1 && one::plugins[a].poll(VK_F4)==VK_F4);
+    press(VK_RETURN);press(VK_F10);assert(one::plugins[a].poll(VK_F4)==VK_F10);
+    press(VK_GAMEPAD_RIGHT_SHOULDER);assert(one::profile==2 && one::plugins[a].poll(VK_F4)==VK_F4);
+    press(VK_F8);assert(one::profile==0 && one::plugins[a].poll(VK_F4)==VK_F9);
+    one::loadProfile();assert(one::profile==0);
     assert(one::poll(a,VK_F4)==0);
     press(VK_ESCAPE);
     assert(one::event(a,VK_F9)==VK_F4 && one::event(a,VK_F4)==0);
@@ -134,7 +158,8 @@ int wmain(int argc,wchar_t** argv){
     auto& rows=one::pages[one::selected].rows;
     assert(rows.size()==3 && rows[2].key==VK_F6 && rows[2].origin=="Indicio DLL/ASI");
     press(VK_RETURN);tick({VK_CONTROL,'E'});tick({});assert(one::stage==4 && one::proposed=="Ctrl+E");press(VK_RETURN);
-    assert(rows[0].value=="Ctrl+E");
+    assert(rows[0].value=="Ctrl+E" && rows[0].chord.size()==2);
+    one::rule=2;press(VK_RETURN);press(VK_F12);assert(one::mapping(one::pages[one::selected])->poll(VK_F6)==VK_F12);one::rule=0;
     press(VK_RIGHT);press(VK_GAMEPAD_A);tick({VK_GAMEPAD_LEFT_SHOULDER,VK_GAMEPAD_B});tick({});press(VK_GAMEPAD_A);
     assert(rows[1].value=="LB+B");
     assert(rows[0].src->bytes=="\xEF\xBB\xBF[Keys]\r\nOpen = Ctrl+E ; note\r\n[Gamepad]\nJump=LB+B\n");
@@ -163,6 +188,20 @@ int wmain(int argc,wchar_t** argv){
     }
     assert(os.rows[0].src->bytes=="[Keys]\nkeyOpen=F1\n[Gamepad]\ngamepadBindSpeed=DPAD+TRIGGERS\ngamepadMenuChord=LB+RB\ngamepadEnabled=true\n");
     assert(!os.padOff);
+    press(VK_ESCAPE);
+    auto silent=dir/"Silent.asi";
+    std::filesystem::copy_file(argv[2],silent);
+    tick({VK_CONTROL,VK_F7});tick({});selectPage("Silent.asi");
+    auto& cold=one::pages[one::selected];
+    for(auto& row:cold.rows){if(row.key==VK_F10)break;++one::rule;}
+    assert(!cold.owner && one::rule<cold.rows.size());
+    press(VK_RETURN);press(VK_F11);press(VK_ESCAPE);
+    HMODULE fixture=LoadLibraryW(silent.c_str());assert(fixture);
+    assert(one::poll(fixture,VK_F10)==VK_F11 && one::poll(fixture,VK_F11)==0 && one::poll(b,VK_F10)==VK_F10);
+    one::forget(fixture);FreeLibrary(fixture);
+    one::Page invalid;
+    std::ofstream(dir/"truncated.dll",std::ios::binary)<<"MZ"<<std::string(100,'x');
+    one::binaryHints(invalid,dir/"truncated.dll");assert(invalid.rows.empty());
     printf("OK: %ls and %ls, F4/F9 isolation, pad RB/B, menu, conflicts, persistence and delete\n",one::plugins[a].name.c_str(),one::plugins[b].name.c_str());
     FreeLibrary(x);FreeLibrary(y);
 }

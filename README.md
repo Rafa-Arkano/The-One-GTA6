@@ -2,9 +2,9 @@
 
 **One to rule them all.** By [Rafa-Arkano](https://github.com/Rafa-Arkano).
 
-## In-game menu · 1.0 RC2
+## In-game menu · 1.0 RC3
 
-**[Download RC2 for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.2)** · [Installation and controls / Instalación y controles](ingame/README.md) · [For mod sites](DISTRIBUTION.md) · [Report a missing binding](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
+**[Download RC3 for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.3)** · [Installation and controls / Instalación y controles](ingame/README.md) · [For mod sites](DISTRIBUTION.md) · [Report a missing binding](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
 
 Browse detected GTA VI mod actions and change supported keyboard and controller bindings in the game. Press **F6** or **Menu** on the controller while browsing to change language. Both apps follow Windows on first use and fall back to English. Each remembers its own selection. Mod-supplied names and file values are preserved.
 
@@ -12,17 +12,21 @@ Browse detected GTA VI mod actions and change supported keyboard and controller 
 
 *Preview rendered outside the game using the menu drawing code.*
 
-[Español](ingame/preview-es.png) · [English](ingame/preview.png) · [Русский](ingame/preview-ru.png) · [简体中文](ingame/preview-zh.png) · [Português (BR)](ingame/preview-pt.png) · [Français](ingame/preview-fr.png)
+[Español](ingame/preview-es.png) · [English](ingame/preview.png) · [Русский](ingame/preview-ru.png) · [简体中文](ingame/preview-zh.png) · [Português (BR)](ingame/preview-pt.png) · [Français](ingame/preview-fr.png) · [Deutsch](ingame/preview-de.png) · [Italiano](ingame/preview-it.png) · [日本語](ingame/preview-ja.png) · [한국어](ingame/preview-ko.png) · [Polski](ingame/preview-pl.png) · [Türkçe](ingame/preview-tr.png)
 
 Open with **Ctrl + F7** or **View + D-pad Up**. Use **↑ ↓** to switch mods and **← →** to select an action. Press **Enter / A** to reassign a control or **F3 / X** to edit a supported configuration field with a backup.
 
-**Offline single-player only.** RC2 replaces the original ViceHook 0.36.0 DLL with an unsigned experimental build. Read the installation and recovery instructions before installing. Text found in DLL and ASI files can suggest bindings. Some actions remain unknown or read-only.
+**[Search](ingame/preview-search.png)** with Ctrl + F, F5 or LB. Search by mod, action or key. Use **Ctrl + P, F8 or RB** to switch mapping profiles A/B/C. Profile A keeps existing rules. File edits apply to all profiles. An orange warning identifies a possible overlap with another mod.
+
+**DLL and ASI discovery** also recognizes some fixed keyboard and mouse queries in local x64 plugins. You can save a rule before a plugin starts using a supported input path. A detected input does not establish its purpose. The scanner never loads or edits a discovered executable.
+
+**Offline single-player only.** RC3 replaces the original ViceHook 0.36.0 DLL with an unsigned experimental build. Read the installation and recovery instructions before installing. Text found in DLL and ASI files can suggest bindings. Some actions remain unknown or read-only.
 
 ## Standalone editor
 
-[Download the standalone editor for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.3.0) to edit keyboard, mouse and controller settings with the game closed.
+[Download the standalone editor for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.4.0) to edit keyboard, mouse and controller settings with the game closed.
 
-**Preview 0.3.0 · Use the language dropdown in the header.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
+**Preview 0.4.0 · Use the language dropdown in the header.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
 
 ## Quick start
 

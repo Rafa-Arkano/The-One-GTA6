@@ -13,7 +13,7 @@ class TheOne : Form {
         public string Language {get{return (string)this["Language"];}set{this["Language"]=value;}}
     }
     readonly Preferences prefs=new Preferences();
-    static readonly string[] codes={"es","en","ru","zh","pt","fr"};
+    static readonly string[] codes={"es","en","ru","zh","pt","fr","de","it","ja","ko","pl","tr"};
     static readonly Dictionary<string,string[]> words=ReadLanguages();
     static Dictionary<string,string[]> ReadLanguages(){
         var result=new Dictionary<string,string[]>();
@@ -57,7 +57,7 @@ class TheOne : Form {
         b.Click+=click; parent.Controls.Add(b); return b;
     }
     public TheOne(string path) {
-        root=path; Text="The One  /  GTA VI  ·  Rafa-Arkano  ·  0.3.0"; Font=new Font("Segoe UI",10);
+        root=path; Text="The One  /  GTA VI  ·  Rafa-Arkano  ·  0.4.0"; Font=new Font("Segoe UI",10);
         BackColor=Color.FromArgb(20,20,22); ForeColor=Color.WhiteSmoke;
         ClientSize=new Size(850,600); MinimumSize=new Size(760,480); StartPosition=FormStartPosition.CenterScreen;
         Paint+=(o,e)=>{

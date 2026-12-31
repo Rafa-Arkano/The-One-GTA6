@@ -2,25 +2,27 @@
 
 **One to rule them all.** By [Rafa-Arkano](https://github.com/Rafa-Arkano).
 
-## In-game menu · 1.0 RC1
+## In-game menu · 1.0 RC2
 
-**[Download RC1 for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.1)** · [Installation and controls / Instalación y controles](ingame/README.md) · [For mod sites](DISTRIBUTION.md) · [Report a missing binding](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
+**[Download RC2 for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v1.0.0-rc.2)** · [Installation and controls / Instalación y controles](ingame/README.md) · [For mod sites](DISTRIBUTION.md) · [Report a missing binding](https://github.com/Rafa-Arkano/The-One-GTA6/issues)
 
-Browse detected GTA VI mod actions and change supported keyboard and controller bindings in the game. The Spanish menu adapts to your last input device.
+Browse detected GTA VI mod actions and change supported keyboard and controller bindings in the game. Press **F6** or **Menu** on the controller while browsing to change language. Both apps follow Windows on first use and fall back to English. Each remembers its own selection. Mod-supplied names and file values are preserved.
 
 ![The One menu preview with keyboard shortcuts and alternate bindings](ingame/preview.png)
 
 *Preview rendered outside the game using the menu drawing code.*
 
+[Español](ingame/preview-es.png) · [English](ingame/preview.png) · [Русский](ingame/preview-ru.png) · [简体中文](ingame/preview-zh.png) · [Português (BR)](ingame/preview-pt.png) · [Français](ingame/preview-fr.png)
+
 Open with **Ctrl + F7** or **View + D-pad Up**. Use **↑ ↓** to switch mods and **← →** to select an action. Press **Enter / A** to reassign a control or **F3 / X** to edit a supported configuration field with a backup.
 
-**Offline single-player only.** RC1 replaces the original ViceHook 0.36.0 DLL with an unsigned experimental build. Read the installation and recovery instructions before installing. Text found in DLL and ASI files can suggest bindings. Some actions remain unknown or read-only.
+**Offline single-player only.** RC2 replaces the original ViceHook 0.36.0 DLL with an unsigned experimental build. Read the installation and recovery instructions before installing. Text found in DLL and ASI files can suggest bindings. Some actions remain unknown or read-only.
 
 ## Standalone editor
 
-[Download the standalone editor for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.2.0) to edit keyboard, mouse and controller settings with the game closed.
+[Download the standalone editor for Windows x64](https://github.com/Rafa-Arkano/The-One-GTA6/releases/tag/v0.3.0) to edit keyboard, mouse and controller settings with the game closed.
 
-**Preview 0.2.0 · Spanish interface.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
+**Preview 0.3.0 · Use the language dropdown in the header.** Detection is based on configuration fields. It works with previously unseen mods that follow supported conventions. Coverage is partial. It cannot change hardcoded inputs in DLL, ASI or script code, binary settings, or bindings managed only in memory. This is a standalone editor. It does not inject anything into the game.
 
 ## Quick start
 

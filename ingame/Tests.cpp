@@ -35,6 +35,9 @@ int wmain(int argc,wchar_t** argv){
         return 0;
     }
     assert(argc==4);
+    one::language=0;
+    assert(one::languageIndex(L"fr-CA")==5 && one::languageIndex(L"ar")==1 && one::languageIndex(L"zh-CN")==3);
+    for(auto& row:one::translations())for(auto& cell:row.second)assert(!cell.empty());
     assert(one::actionName({"up2","","",0,false})=="Arriba (alternativo)");
     assert(one::actionName({"Custom2","","",0,false})=="Custom2");
     one::Page opaque;
@@ -70,6 +73,13 @@ int wmain(int argc,wchar_t** argv){
     assert(testPage.owner==a && testPage.rows[0].title=="Abrir mapa");
     for(auto& page:one::pages)if(!page.owner)assert(page.rows.size()==2 && page.rows[1].gamepad);
     one::draw();assert(lines>=6 && shown.find("Enter")!=std::string::npos);
+    int initial=one::language;
+    for(int i=1;i<=6;++i){
+        press(i==1?VK_GAMEPAD_MENU:VK_F6);
+        one::loadLanguage();assert(one::language==(initial+i)%6);
+        shown.clear();one::draw();assert(shown.find(one::tr("CONTROLES DE MODS"))!=std::string::npos);
+        assert(testPage.rows[0].title=="Abrir mapa" && testPage.rows[0].key==VK_F4);
+    }
     press(VK_RETURN);assert(one::stage==2);press(VK_F9);assert(one::current(testPage.rows[0],&one::plugins[a])=="F9");
     assert(one::poll(a,VK_F4)==0);
     press(VK_ESCAPE);

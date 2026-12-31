@@ -41,10 +41,17 @@ class Tests {
             custom.Save("46");Check(File.ReadAllText(unknown)=="{\"custom\":46,\"api_key\":\"hidden\"}");
             File.WriteAllText(unknown,"{\"hotkey\":\"F1\",}");
             try{Binding.Read(unknown,false);return 1;}catch(InvalidDataException){}
-            using(var app=new TheOne(dir))Check(app.Controls.OfType<ListView>().Single().Items.Count==5);
+            using(var app=new TheOne(dir)){
+                var list=app.Controls.OfType<ListView>().Single();
+                var labels=new[]{"Acción","Action","Действие","操作","Ação","Action"};
+                for(int i=0;i<6;i++){
+                    app.SetLanguage(i);
+                    Check(list.Items.Count==5 && list.Columns[1].Text==labels[i]);
+                    Check(app.T("F4")=="F4");
+                }
+            }
             Console.WriteLine("OK: recursive UI scan, 4 formats, manual mode, backups, stale files, malformed JSON");return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
         finally{Directory.Delete(dir,true);}
     }
 }
-

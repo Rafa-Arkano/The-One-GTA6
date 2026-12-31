@@ -69,7 +69,7 @@ foreach($hostName in 'visehost','shvihost'){
     }
     [IO.File]::WriteAllText($file,$body)
 }
-Copy-Item -LiteralPath "$PSScriptRoot/Catalog.h","$PSScriptRoot/Hints.h","$PSScriptRoot/Edit.h" -Destination $src
+Copy-Item -LiteralPath "$PSScriptRoot/Catalog.h","$PSScriptRoot/Hints.h","$PSScriptRoot/Edit.h","$PSScriptRoot/Languages.inc" -Destination $src
 $file=Join-Path $src 'keyclaims.cpp'
 $body=Get-Content -LiteralPath $file -Raw
 $body=Replace-Once $body $include ($include+[char]10+'#include "TheOne.h"')

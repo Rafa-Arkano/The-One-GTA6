@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <array>
 #include <cmath>
 #include <filesystem>
@@ -143,6 +143,40 @@ inline std::string text(const std::wstring& name){
     char buf[1024]={};WideCharToMultiByte(CP_UTF8,0,name.c_str(),-1,buf,sizeof(buf),nullptr,nullptr);return buf;
 }
 #include "Catalog.h"
+inline int language=1;
+inline constexpr const wchar_t* codes[]={L"es",L"en",L"ru",L"zh",L"pt",L"fr"};
+inline int languageIndex(const wchar_t* code){
+    for(int i=0;i<6;++i)if(!_wcsnicmp(code,codes[i],2)&&(code[2]==0||code[2]==L'-'))return i;
+    return 1;
+}
+inline void loadLanguage(){
+    wchar_t system[LOCALE_NAME_MAX_LENGTH]={},saved[LOCALE_NAME_MAX_LENGTH]={};
+    LCIDToLocaleName(MAKELCID(GetUserDefaultUILanguage(),SORT_DEFAULT),system,LOCALE_NAME_MAX_LENGTH,0);
+    GetPrivateProfileStringW(L"TheOne",L"Language",system,saved,LOCALE_NAME_MAX_LENGTH,file().c_str());
+    language=languageIndex(saved);
+}
+inline const auto& translations(){
+    static const auto rows=[](){
+        std::map<std::string,std::array<std::string,6>> table;
+        std::istringstream input(
+#include "Languages.inc"
+        );
+        std::string row;
+        while(std::getline(input,row)){
+            if(row.empty())continue;
+            std::istringstream fields(row);
+            std::array<std::string,6> values;
+            for(auto& v:values)std::getline(fields,v,'|');
+            table.emplace(values[0],values);
+        }
+        return table;
+    }();
+    return rows;
+}
+inline std::string tr(const std::string& key){
+    auto it=translations().find(key);
+    return it==translations().end()?key:it->second[language];
+}
 inline int selected=0,rule=0,original=0,stage=0;
 inline std::string notice;
 #include "Edit.h"
@@ -169,6 +203,7 @@ inline void frame(const Keys& now,bool focus,int console,int reload){
     if((now[VK_CONTROL] && hit(VK_F7)) || (now[VK_GAMEPAD_VIEW] && hit(VK_GAMEPAD_DPAD_UP))){
         open=!open;stage=0;notice.clear();last=now;
         if(open){
+            loadLanguage();
             try{scan();}catch(const std::exception&){pages.clear();notice="No se pudo leer el catalogo";}
             selected=0;rule=0;
         }
@@ -178,6 +213,15 @@ inline void frame(const Keys& now,bool focus,int console,int reload){
     if(hit(VK_ESCAPE) || ((stage==0||stage==4||stage==5||stage==6) && hit(VK_GAMEPAD_B))){
         if(stage)stage=0;else open=false;
         notice.clear();last=now;return;
+    }
+    if(!stage && (hit(VK_F6)||hit(VK_GAMEPAD_MENU))){
+        language=(language+1)%6;notice.clear();
+        auto path=file();
+        auto attr=GetFileAttributesW(path.c_str());
+        if((attr!=INVALID_FILE_ATTRIBUTES && (attr&FILE_ATTRIBUTE_REPARSE_POINT)) ||
+           !WritePrivateProfileStringW(L"TheOne",L"Language",codes[language],path.c_str()))
+            notice="No se pudo guardar TheOne.ini";
+        last=now;return;
     }
     if(!pages.empty()){
         int count=static_cast<int>(pages.size());
@@ -214,7 +258,7 @@ inline void frame(const Keys& now,bool focus,int console,int reload){
             if(!WritePrivateProfileStringW(p.name.c_str(),setting(oldKey).c_str(),newKey?std::to_wstring(newKey).c_str():nullptr,path.c_str())){
                 notice="No se pudo guardar TheOne.ini";return;
             }
-            p=next;notice=newKey?"Guardado: "+label(newKey):"Control restaurado";
+            p=next;notice=newKey?tr("Guardado")+": "+label(newKey):"Control restaurado";
         };
         if(stage==6 && n){
             auto& keys=page.rows[rule].chord;
@@ -260,13 +304,14 @@ inline std::string actionName(const Action& r){
     };
     bool alt=ends(r.title,"2");
     auto i=names.find(alt?r.title.substr(0,r.title.size()-1):r.title);
-    return i==names.end()?r.title:i->second+(alt?" (alternativo)":"");
+    return i==names.end()?tr(r.title):tr(i->second)+(alt?" "+tr("(alternativo)"):"");
 }
 inline void draw(){
     std::lock_guard<std::recursive_mutex> l(gate);
     if(!open)return;
     constexpr unsigned gold=0xffcf80ff,white=0xfaf9f6ff,muted=0xc4c7ceff,ink=0x14141aff;
     auto line=[](std::string t,float x,float y,float size,unsigned c,int align=0,int font=3){
+        if(language==3)font=0;
         drawTextFont(t.c_str(),x,y,size,c,align,font);
     };
     drawRect(.05f,.075f,.57f,.109f,0x101018ef);
@@ -278,24 +323,25 @@ inline void draw(){
     }
     line("THE ONE",.128f,.087f,.049f,white,0,2);
     line("One to rule them all.",.129f,.143f,.019f,gold);
-    line("CONTROLES DE MODS",.6f,.112f,.025f,white,2,2);
+    line(tr("CONTROLES DE MODS"),.6f,.09f,.024f,white,2,2);
+    line(std::string(usingPad?"Menu":"F6")+"   "+tr("Idioma")+"   /   "+tr(u8"Español"),.6f,.137f,.019f,gold,2);
     drawRect(.05f,.19f,.57f,.541f,0x0c0d13e6);
     drawRect(.05f,.737f,.57f,.143f,0x0c0d13f2);
     if(pages.empty()){
-        line(notice.empty()?"Sin mods detectados":notice,.07f,.215f,.025f,white);
-        line(usingPad?"B    Cerrar":"Esc    Cerrar",.07f,.78f,.022f,white);return;
+        line(tr(notice.empty()?"Sin mods detectados":notice),.07f,.215f,.025f,white);
+        line((usingPad?"B    ":"Esc    ")+tr("Cerrar"),.07f,.78f,.022f,white);return;
     }
     auto& page=pages[selected];
     auto it=plugins.find(page.owner);
     auto p=it==plugins.end()?nullptr:&it->second;
     line(clip(page.name,26),.069f,.2f,.034f,white,0,2);
-    line(std::string(p?"ACTIVO":"DETECTADO")+"     "+std::to_string(selected+1)+" / "+std::to_string(pages.size()),.6f,.21f,.02f,p?0x92e3c4ff:muted,2);
+    line(tr(p?"ACTIVO":"DETECTADO")+"     "+std::to_string(selected+1)+" / "+std::to_string(pages.size()),.6f,.21f,.02f,p?0x92e3c4ff:muted,2);
     drawRect(.05f,.25f,.57f,.043f,0xffffff15);
-    line(u8"ACCI\u00d3N",.07f,.258f,.019f,muted);
-    line("DISPOSITIVO",.355f,.258f,.019f,muted);
-    line("CONTROL ACTUAL",.6f,.258f,.019f,muted,2);
+    line(tr(u8"ACCI\u00d3N"),.07f,.258f,.019f,muted);
+    line(tr("DISPOSITIVO"),.355f,.258f,.019f,muted);
+    line(tr("CONTROL ACTUAL"),.6f,.258f,.019f,muted,2);
     int n=static_cast<int>(page.rows.size()),start=std::max(0,std::min(rule-3,n-8));
-    if(!n)line("No se han identificado controles para este mod.",.07f,.324f,.022f,white);
+    if(!n)line(tr("No se han identificado controles para este mod."),.07f,.324f,.022f,white);
     for(int i=start;i<std::min(n,start+8);i++){
         auto& r=page.rows[i];float y=.295f+(i-start)*.048f;
         bool active=i==rule;
@@ -303,32 +349,35 @@ inline void draw(){
             drawRect(.05f,y,.57f,.047f,white);
             drawRect(.05f,y,.005f,.047f,gold);
         }else if(i%2)drawRect(.05f,y,.57f,.047f,0xffffff09);
-        line(clip(actionName(r),28),.07f,y+.009f,.022f,active?ink:white);
-        line(r.gamepad?"Mando":"Teclado",.355f,y+.01f,.02f,active?ink:muted);
-        line(clip(current(r,p),16),.6f,y+.009f,.022f,active?ink:white,2);
+        line(clip(actionName(r),language==2?50:language==3?60:28),.07f,y+.009f,.022f,active?ink:white);
+        line(tr(r.gamepad?"Mando":"Teclado"),.355f,y+.01f,.02f,active?ink:muted);
+        auto value=current(r,p);
+        if(value.rfind("Combinacion #",0)==0)value=tr("Combinacion")+value.substr(11);
+        else if(value=="Sin asignar"||value=="No declarado"||value=="Desplazado")value=tr(value);
+        line(clip(value,language==2?32:language==3?36:20),.6f,y+.009f,.022f,active?ink:white,2);
     }
     if(n>8)drawRect(.623f,.295f+.384f*start/n,.0025f,.384f*8/n,white);
     auto r=n?&page.rows[rule]:nullptr;
     bool fileEdit=r&&r->src;
     bool live=p&&r&&(!r->chord.empty()||(supported(r->key)&&r->key!=consoleKey&&r->key!=reloadKey))&&!(page.padOff&&r->gamepad);
     if(r){
-        line((r->origin=="Config"?std::string(u8"Configuraci\u00f3n"):r->origin)+(page.padOff&&r->gamepad?"   /   Mando desactivado":""),.07f,.69f,.02f,muted);
+        line(tr(r->origin=="Config"?u8"Configuraci\u00f3n":r->origin)+(page.padOff&&r->gamepad?"   /   "+tr("Mando desactivado"):""),.07f,.69f,.02f,muted);
         line(std::to_string(rule+1)+" / "+std::to_string(n),.6f,.69f,.02f,white,2);
     }
     std::string help=notice;
     if(stage==1)help="Pulsa el control original que quieres sustituir.";
     else if(stage==2&&help.empty())help=pad(original)?u8"Pulsa el nuevo bot\u00f3n del mando.":"Pulsa la nueva tecla.";
     else if(stage==3)help=r&&r->gamepad?u8"Pulsa y suelta los botones del mando.":u8"Pulsa y suelta la tecla o combinaci\u00f3n.";
-    else if(stage==4)help="Guardar "+clip(proposed,24)+" en el archivo. Puede requerir reinicio.";
-    else if(stage==5)help="Elige un valor     <   "+clip(proposed,28)+"   >";
-    else if(stage==6&&r&&!r->chord.empty())help="Elige el control que quieres cambiar     <   "+label(r->chord[option])+"   >";
+    else if(stage==4)help=tr("Guardar en archivo (puede requerir reinicio)")+"   "+clip(proposed,24);
+    else if(stage==5)help=tr("Elige un valor")+"     <   "+clip(proposed,28)+"   >";
+    else if(stage==6&&r&&!r->chord.empty())help=tr("Elige el control que quieres cambiar")+"     <   "+label(r->chord[option])+"   >";
     else if(help.empty())help=live?"Cambiar afecta a todas las acciones del mod que usan este control.":fileEdit?"Edita el archivo del mod. Puede requerir reinicio.":"Solo lectura";
-    line(clip(help,72),.07f,.75f,.021f,gold);
+    line(tr(help),.07f,.75f,.021f,gold);
     float x=.064f;
     auto hint=[&](const char* key,const char* action,float span){
         drawRect(x,.798f,.034f,.044f,white);
-        line(key,x+.017f,.807f,.020f,ink,1,key[0]<0?0:2);
-        line(action,x+.039f,.807f,.020f,white);
+        line(tr(key),x+.017f,.807f,.020f,ink,1,key[0]<0?0:2);
+        line(tr(action),x+.039f,.807f,language==2?.017f:.019f,white);
         x+=span;
     };
     if(!stage){
@@ -343,7 +392,7 @@ inline void draw(){
         hint(usingPad?"A":"Enter",stage==4?"Guardar":stage==6?"Cambiar":"Confirmar",.13f);
         if(stage==6)hint(usingPad?"Y":"Supr","Restaurar",.13f);
     }
-    if(usingPad&&stage>0&&stage<4)line(u8"View + \u2191    Cerrar",x,.807f,.020f,white);
+    if(usingPad&&stage>0&&stage<4)line(u8"View + \u2191    "+tr("Cerrar"),x,.807f,.020f,white);
     else hint(usingPad?"B":"Esc",stage?"Cancelar":"Cerrar",0);
 }
 }
